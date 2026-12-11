@@ -9,7 +9,12 @@ const audio = document.getElementById("audioPlayer");
 
 // --- BRAUZER XOTIRASINI (IndexedDB) OCHISH ---
 function bazaniOch() {
-    const request = indexedDB.open("MusiqaPleyerDB", 1);
+    if (!window.indexedDB) {
+        ekranniYangila();
+        return;
+    }
+
+    const request = indexedDB.open("MusiqaPleyerDB_v2", 1);
 
     request.onupgradeneeded = (e) => {
         db = e.target.result;
@@ -24,24 +29,30 @@ function bazaniOch() {
     };
 
     request.onerror = () => {
-        xabarKorsat("Xotira ochilmadi");
+        db = null;
         ekranniYangila();
     };
 }
 
-// Saqlangan qo'shiqlarni bazadan o'qib olish
 function bazadanYuklash() {
+    if (!db) {
+        ekranniYangila();
+        return;
+    }
     const tx = db.transaction("treklar", "readonly");
     const store = tx.objectStore("treklar");
     const req = store.getAll();
 
     req.onsuccess = () => {
-        const saqlanganlar = req.result;
-        treklar = saqlanganlar.map(item => ({
-            id: item.id,
-            nom: item.nom,
-            url: item.blob ? URL.createObjectURL(item.blob) : null
-        }));
+        const saqlanganlar = req.result || [];
+        treklar = saqlanganlar.map(item => {
+            let url = null;
+            if (item.data) {
+                const blob = new Blob([item.data], { type: item.type || "audio/mpeg" });
+                url = URL.createObjectURL(blob);
+            }
+            return { id: item.id, nom: item.nom, url: url };
+        });
 
         if (treklar.length > 0) {
             joriy = 0;
@@ -52,34 +63,53 @@ function bazadanYuklash() {
             ekranniYangila();
         }
     };
-}
 
-// Yangi trekni bazaga saqlash
-function bazagaSaqlash(nom, blob) {
-    if (!db) return;
-    const tx = db.transaction("treklar", "readwrite");
-    const store = tx.objectStore("treklar");
-    const req = store.add({ nom: nom, blob: blob });
-
-    req.onsuccess = (e) => {
-        const yangiId = e.target.result;
-        const url = blob ? URL.createObjectURL(blob) : null;
-        treklar.push({ id: yangiId, nom: nom, url: url });
-
-        if (joriy === -1) {
-            joriy = 0;
-            treknijuklashVaIjro(true);
-        } else {
-            ekranniYangila();
-        }
+    req.onerror = () => {
+        ekranniYangila();
     };
 }
 
-// Trekni bazadan o'chirish
+function bazagaSaqlash(nom, arrayBuffer, mimeType) {
+    // Avval ekranga darhol qo'shamiz (foydalanuvchi kutib qolmasligi uchun)
+    let url = null;
+    if (arrayBuffer) {
+        const blob = new Blob([arrayBuffer], { type: mimeType || "audio/mpeg" });
+        url = URL.createObjectURL(blob);
+    }
+
+    const yangiTrek = { id: null, nom: nom, url: url };
+    treklar.push(yangiTrek);
+
+    if (joriy === -1) {
+        joriy = 0;
+        treknijuklashVaIjro(true);
+    } else {
+        ekranniYangila();
+    }
+
+    // Keyin doimiy xotiraga yozib qo'yamiz
+    if (db) {
+        try {
+            const tx = db.transaction("treklar", "readwrite");
+            const store = tx.objectStore("treklar");
+            const req = store.add({ nom: nom, data: arrayBuffer, type: mimeType });
+            req.onsuccess = (e) => {
+                yangiTrek.id = e.target.result;
+            };
+        } catch (err) {
+            console.error("Saqlashda xato:", err);
+        }
+    }
+}
+
 function bazadanOchirish(id) {
-    if (!db || id === undefined) return;
-    const tx = db.transaction("treklar", "readwrite");
-    tx.objectStore("treklar").delete(id);
+    if (!db || id === null || id === undefined) return;
+    try {
+        const tx = db.transaction("treklar", "readwrite");
+        tx.objectStore("treklar").delete(id);
+    } catch (err) {
+        console.error("O'chirishda xato:", err);
+    }
 }
 
 // --- QOR VA INTERFEYS ---
@@ -214,22 +244,34 @@ function trekQosh() {
         xabarKorsat("Avval qo'shiq nomini yozing!");
         return;
     }
-    bazagaSaqlash(nom, null);
+    bazagaSaqlash(nom, null, null);
     input.value = "";
-    xabarKorsat("Saqlandi ✨");
+    xabarKorsat("Qo'shildi ✨");
 }
 
+// Laptopdan MP3/Audio fayllarni o'qib yuklash
 function mp3Yuklash(event) {
     const fayllar = event.target.files;
     if (!fayllar || fayllar.length === 0) return;
 
-    for (let i = 0; i < fayllar.length; i++) {
-        const fayl = fayllar[i];
-        const tozaNom = fayl.name.replace(/\.[^/.]+$/, "");
-        bazagaSaqlash(tozaNom, fayl);
-    }
+    xabarKorsat("Yuklanmoqda...");
 
-    xabarKorsat(`${fayllar.length} ta MP3 saqlandi 🎵`);
+    Array.from(fayllar).forEach((fayl) => {
+        const tozaNom = fayl.name.replace(/\.[^/.]+$/, "");
+        const reader = new FileReader();
+
+        reader.onload = (e) => {
+            bazagaSaqlash(tozaNom, e.target.result, fayl.type);
+            xabarKorsat("Qo'shiq qo'shildi 🎵");
+        };
+
+        reader.onerror = () => {
+            xabarKorsat("Faylni o'qishda xato!");
+        };
+
+        reader.readAsArrayBuffer(fayl);
+    });
+
     event.target.value = "";
 }
 
@@ -297,38 +339,3 @@ function aralashtir() {
         return;
     }
     for (let i = treklar.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [treklar[i], treklar[j]] = [treklar[j], treklar[i]];
-        if (joriy === i) joriy = j;
-        else if (joriy === j) joriy = i;
-    }
-    xabarKorsat("Aralashtirildi ❄️");
-    ekranniYangila();
-}
-
-function rejimOzgartir(yangiRejim) {
-    rejim = yangiRejim;
-    document.querySelectorAll(".mode-btn").forEach((btn, i) => {
-        btn.classList.toggle("active", i === rejim);
-    });
-    const nomlar = ["Doiraviy", "Bitta trek", "Takrorlamaslik"];
-    xabarKorsat(`Rejim: ${nomlar[rejim]}`);
-}
-
-function ijroHolati() {
-    if (treklar.length === 0 || joriy === -1) return;
-    if (ijroEtilmoqda) {
-        audio.pause();
-        ijroEtilmoqda = false;
-    } else {
-        if (treklar[joriy].url) {
-            if (!audio.src) audio.src = treklar[joriy].url;
-            audio.play();
-        }
-        ijroEtilmoqda = true;
-    }
-    ekranniYangila();
-}
-
-function vaqtniOtkazish(event) {
-    if (!audio.duration) return;
