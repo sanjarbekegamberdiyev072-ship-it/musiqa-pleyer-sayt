@@ -3,23 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Musiqa Pleyer — Glassmorphism</title>
+    <title>Musiqa Pleyer — Winter & New Year Edition ❄️</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- Qor yog'ishi uchun konteyner -->
+    <div class="snow-container" id="snowContainer"></div>
+
     <div class="background-blobs">
         <div class="blob blob-1"></div>
         <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
     </div>
 
     <main class="glass-player">
         <header class="player-header">
-            <span class="badge">MUSIC PLAYER</span>
+            <span class="badge">❄️ WINTER EDITION 2027</span>
             <span class="algo-tag">Fisher-Yates O(n)</span>
         </header>
 
         <section class="now-playing-card">
-            <div class="album-art" id="albumArt">🎵</div>
+            <div class="album-art" id="albumArt">🎄</div>
             <div class="track-info">
                 <p class="status-label" id="statusLabel">IJRO ETILMOQDA</p>
                 <h1 id="currentTrackTitle">Pleylist bo'sh</h1>
@@ -45,14 +49,14 @@
         </section>
 
         <section class="add-track-box">
-            <input type="text" id="trackInput" placeholder="Qo'shiq nomini yozing..." onkeypress="if(event.key==='Enter') trekQosh()">
+            <input type="text" id="trackInput" placeholder="Yangi yil qo'shig'ini yozing..." onkeypress="if(event.key==='Enter') trekQosh()">
             <button class="btn add-btn" onclick="trekQosh()">+ Qo'shish</button>
         </section>
 
         <section class="playlist-section">
             <div class="playlist-header">
-                <h2>Pleylist</h2>
-                <span id="toastMessage" class="toast">Tayyor</span>
+                <h2>❄️ Qishki Pleylist</h2>
+                <span id="toastMessage" class="toast">Bayram muborak!</span>
             </div>
             <ul class="playlist-list" id="playlistList"></ul>
         </section>
