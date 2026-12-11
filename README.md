@@ -2,7 +2,7 @@
 
 Doiraviy pleylist tuzilmasi va **Fisher-Yates** aralashtirish algoritmi asosida yaratilgan, **Apple Music / Glassmorphism** uslubidagi interaktiv veb-pleyer.
 
-🔗 **Jonli saytni ochish:** [https://github.io](https://github.com/sanjarbekegamberdiyev072-ship-it/musiqa-pleyer-sayt/tree/main)
+🔗 **Jonli saytni ochish:** [https://github.io](https://sanjarbekegamberdiyev072-ship-it.github.io/musiqa-pleyer-sayt/)
 
 ---
 
