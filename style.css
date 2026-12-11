@@ -7,13 +7,43 @@
 
 body {
     min-height: 100vh;
-    background: #0d0f17;
-    color: #f5f5f7;
+    background: radial-gradient(circle at top, #0f1c2e 0%, #070b14 100%);
+    color: #f8fafc;
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 20px;
     overflow-x: hidden;
+}
+
+.snow-container {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    overflow: hidden;
+    transition: opacity 0.4s ease;
+}
+
+.snow-container.hidden {
+    opacity: 0;
+}
+
+.snowflake {
+    position: absolute;
+    top: -20px;
+    color: #ffffff;
+    user-select: none;
+    animation: fall linear infinite;
+}
+
+@keyframes fall {
+    0% {
+        transform: translateY(-20px) rotate(0deg);
+    }
+    100% {
+        transform: translateY(105vh) rotate(360deg);
+    }
 }
 
 .background-blobs {
@@ -26,38 +56,47 @@ body {
 .blob {
     position: absolute;
     border-radius: 50%;
-    filter: blur(90px);
-    opacity: 0.55;
+    filter: blur(95px);
+    opacity: 0.5;
 }
 
 .blob-1 {
-    width: 350px;
-    height: 350px;
-    background: #fa243c;
-    top: 10%;
-    left: 25%;
+    width: 360px;
+    height: 360px;
+    background: #0ea5e9;
+    top: 8%;
+    left: 22%;
 }
 
 .blob-2 {
-    width: 400px;
-    height: 400px;
-    background: #5e5ce6;
-    bottom: 10%;
-    right: 25%;
+    width: 380px;
+    height: 380px;
+    background: #e11d48;
+    bottom: 8%;
+    right: 22%;
+}
+
+.blob-3 {
+    width: 260px;
+    height: 260px;
+    background: #f59e0b;
+    top: 45%;
+    left: 45%;
+    opacity: 0.25;
 }
 
 .glass-player {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     width: 100%;
     max-width: 460px;
-    background: rgba(28, 30, 42, 0.65);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(20, 30, 48, 0.62);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+    border: 1px solid rgba(186, 230, 253, 0.25);
     border-radius: 28px;
     padding: 24px;
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(186, 230, 253, 0.08);
 }
 
 .player-header {
@@ -66,41 +105,72 @@ body {
     align-items: center;
     margin-bottom: 20px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .badge {
-    color: #fa243c;
-    letter-spacing: 1px;
+    color: #7dd3fc;
+    letter-spacing: 0.8px;
+    text-shadow: 0 0 10px rgba(125, 211, 252, 0.5);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.snow-toggle-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #94a3b8;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.snow-toggle-btn.active {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: #38bdf8;
+    color: #e0f2fe;
+}
+
+.snow-toggle-btn:hover {
+    transform: scale(1.04);
 }
 
 .algo-tag {
     background: rgba(255, 255, 255, 0.08);
-    padding: 4px 10px;
+    padding: 4px 9px;
     border-radius: 12px;
-    color: #a1a1aa;
+    color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .now-playing-card {
     display: flex;
     align-items: center;
     gap: 16px;
-    background: rgba(255, 255, 255, 0.06);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(125, 211, 252, 0.05));
     padding: 16px;
     border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(186, 230, 253, 0.18);
 }
 
 .album-art {
     width: 64px;
     height: 64px;
     border-radius: 16px;
-    background: linear-gradient(135deg, #fa243c, #ff6b81);
+    background: linear-gradient(135deg, #0284c7, #e11d48);
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: 28px;
+    font-size: 30px;
     flex-shrink: 0;
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.35);
 }
 
 .track-info {
@@ -109,7 +179,7 @@ body {
 
 .status-label {
     font-size: 11px;
-    color: #fa243c;
+    color: #38bdf8;
     font-weight: 700;
     letter-spacing: 0.8px;
 }
@@ -124,13 +194,13 @@ body {
 
 .track-counter {
     font-size: 12px;
-    color: #a1a1aa;
+    color: #94a3b8;
 }
 
 .progress-container {
     width: 100%;
-    height: 5px;
-    background: rgba(255, 255, 255, 0.1);
+    height: 6px;
+    background: rgba(255, 255, 255, 0.12);
     border-radius: 10px;
     margin: 18px 0;
     overflow: hidden;
@@ -139,7 +209,7 @@ body {
 .progress-bar {
     width: 0%;
     height: 100%;
-    background: #fa243c;
+    background: linear-gradient(90deg, #38bdf8, #f43f5e);
     transition: width 0.2s linear;
 }
 
@@ -163,11 +233,13 @@ body {
     height: 46px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     font-size: 18px;
 }
 
 .icon-btn:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(56, 189, 248, 0.25);
+    border-color: #38bdf8;
     transform: scale(1.06);
 }
 
@@ -175,9 +247,9 @@ body {
     width: 60px;
     height: 60px;
     border-radius: 50%;
-    background: #fa243c;
+    background: linear-gradient(135deg, #e11d48, #f43f5e);
     font-size: 22px;
-    box-shadow: 0 8px 20px rgba(250, 36, 60, 0.4);
+    box-shadow: 0 8px 24px rgba(225, 29, 72, 0.45);
 }
 
 .play-btn:hover {
@@ -193,8 +265,8 @@ body {
 
 .mode-btn {
     background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: #d4d4d8;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
     padding: 8px 6px;
     border-radius: 12px;
     font-size: 12px;
@@ -203,9 +275,9 @@ body {
 }
 
 .mode-btn.active {
-    background: rgba(250, 36, 60, 0.25);
-    border-color: #fa243c;
-    color: #fff;
+    background: rgba(56, 189, 248, 0.22);
+    border-color: #38bdf8;
+    color: #ffffff;
     font-weight: 600;
 }
 
@@ -218,7 +290,7 @@ body {
 .add-track-box input {
     flex: 1;
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(186, 230, 253, 0.2);
     border-radius: 14px;
     padding: 12px 14px;
     color: white;
@@ -227,12 +299,12 @@ body {
 }
 
 .add-track-box input:focus {
-    border-color: #fa243c;
+    border-color: #38bdf8;
 }
 
 .add-btn {
-    background: #30d158;
-    color: #000;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
     font-weight: 600;
     padding: 0 16px;
     border-radius: 14px;
@@ -240,7 +312,7 @@ body {
 }
 
 .add-btn:hover {
-    opacity: 0.9;
+    opacity: 0.92;
 }
 
 .playlist-header {
@@ -252,12 +324,12 @@ body {
 
 .playlist-header h2 {
     font-size: 15px;
-    color: #e4e4e7;
+    color: #e2e8f0;
 }
 
 .toast {
     font-size: 12px;
-    color: #30d158;
+    color: #7dd3fc;
 }
 
 .playlist-list {
@@ -285,15 +357,15 @@ body {
 }
 
 .playlist-item.active {
-    background: rgba(250, 36, 60, 0.2);
-    border: 1px solid rgba(250, 36, 60, 0.4);
-    color: #ff6b81;
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
     font-weight: 600;
 }
 
 .delete-btn {
-    background: rgba(255, 69, 58, 0.2);
-    color: #ff453a;
+    background: rgba(244, 63, 94, 0.2);
+    color: #fb7185;
     border: none;
     width: 26px;
     height: 26px;
@@ -303,6 +375,6 @@ body {
 }
 
 .delete-btn:hover {
-    background: #ff453a;
+    background: #e11d48;
     color: white;
 }
