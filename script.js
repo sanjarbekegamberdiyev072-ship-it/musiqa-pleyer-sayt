@@ -1,34 +1,33 @@
 let treklar = [];
 let joriy = -1;
-let rejim = 0; // 0: Doiraviy, 1: Bitta trek, 2: Takrorlamaslik
+let rejim = 0;
 let ijroEtilmoqda = false;
 let qorYoniq = true;
 let db = null;
 
 const audio = document.getElementById("audioPlayer");
 
-// --- BRAUZER XOTIRASINI (IndexedDB) OCHISH ---
 function bazaniOch() {
     if (!window.indexedDB) {
         ekranniYangila();
         return;
     }
 
-    const request = indexedDB.open("MusiqaPleyerDB_v2", 1);
+    const request = indexedDB.open("MusiqaPleyerDB_v3", 1);
 
-    request.onupgradeneeded = (e) => {
+    request.onupgradeneeded = function(e) {
         db = e.target.result;
         if (!db.objectStoreNames.contains("treklar")) {
             db.createObjectStore("treklar", { keyPath: "id", autoIncrement: true });
         }
     };
 
-    request.onsuccess = (e) => {
+    request.onsuccess = function(e) {
         db = e.target.result;
         bazadanYuklash();
     };
 
-    request.onerror = () => {
+    request.onerror = function() {
         db = null;
         ekranniYangila();
     };
@@ -43,9 +42,9 @@ function bazadanYuklash() {
     const store = tx.objectStore("treklar");
     const req = store.getAll();
 
-    req.onsuccess = () => {
+    req.onsuccess = function() {
         const saqlanganlar = req.result || [];
-        treklar = saqlanganlar.map(item => {
+        treklar = saqlanganlar.map(function(item) {
             let url = null;
             if (item.data) {
                 const blob = new Blob([item.data], { type: item.type || "audio/mpeg" });
@@ -57,20 +56,19 @@ function bazadanYuklash() {
         if (treklar.length > 0) {
             joriy = 0;
             treknijuklashVaIjro(false);
-            xabarKorsat(`${treklar.length} ta qo'shiq yuklandi 🎵`);
+            xabarKorsat(treklar.length + " ta qo'shiq yuklandi");
         } else {
             joriy = -1;
             ekranniYangila();
         }
     };
 
-    req.onerror = () => {
+    req.onerror = function() {
         ekranniYangila();
     };
 }
 
 function bazagaSaqlash(nom, arrayBuffer, mimeType) {
-    // Avval ekranga darhol qo'shamiz (foydalanuvchi kutib qolmasligi uchun)
     let url = null;
     if (arrayBuffer) {
         const blob = new Blob([arrayBuffer], { type: mimeType || "audio/mpeg" });
@@ -87,17 +85,16 @@ function bazagaSaqlash(nom, arrayBuffer, mimeType) {
         ekranniYangila();
     }
 
-    // Keyin doimiy xotiraga yozib qo'yamiz
     if (db) {
         try {
             const tx = db.transaction("treklar", "readwrite");
             const store = tx.objectStore("treklar");
             const req = store.add({ nom: nom, data: arrayBuffer, type: mimeType });
-            req.onsuccess = (e) => {
+            req.onsuccess = function(e) {
                 yangiTrek.id = e.target.result;
             };
         } catch (err) {
-            console.error("Saqlashda xato:", err);
+            console.log("Saqlash xatosi:", err);
         }
     }
 }
@@ -108,11 +105,10 @@ function bazadanOchirish(id) {
         const tx = db.transaction("treklar", "readwrite");
         tx.objectStore("treklar").delete(id);
     } catch (err) {
-        console.error("O'chirishda xato:", err);
+        console.log("O'chirish xatosi:", err);
     }
 }
 
-// --- QOR VA INTERFEYS ---
 function qorYogdir() {
     const container = document.getElementById("snowContainer");
     const belgilar = ["❄", "❅", "❆", "•"];
@@ -137,7 +133,7 @@ function qorBoshqarish() {
         container.classList.remove("hidden");
         btn.classList.add("active");
         btn.textContent = "❄️ Qor: Yoniq";
-        xabarKorsat("Qor yoqildi ❄️");
+        xabarKorsat("Qor yoqildi");
     } else {
         container.classList.add("hidden");
         btn.classList.remove("active");
@@ -154,10 +150,10 @@ function vaqtFormat(soniya) {
     if (isNaN(soniya) || soniya < 0) return "0:00";
     const min = Math.floor(soniya / 60);
     const sec = Math.floor(soniya % 60);
-    return `${min}:${sec < 10 ? "0" : ""}${sec}`;
+    return min + ":" + (sec < 10 ? "0" : "") + sec;
 }
 
-function treknijuklashVaIjro(avtoIjro = true) {
+function treknijuklashVaIjro(avtoIjro) {
     if (treklar.length === 0 || joriy === -1) {
         audio.pause();
         audio.src = "";
@@ -172,10 +168,10 @@ function treknijuklashVaIjro(avtoIjro = true) {
     if (trek.url) {
         audio.src = trek.url;
         if (avtoIjro) {
-            audio.play().then(() => {
+            audio.play().then(function() {
                 ijroEtilmoqda = true;
                 ekranniYangila();
-            }).catch(() => {
+            }).catch(function() {
                 ijroEtilmoqda = false;
                 xabarKorsat("Ijro uchun ▶ bosing");
                 ekranniYangila();
@@ -202,31 +198,31 @@ function ekranniYangila() {
     if (treklar.length === 0 || joriy === -1) {
         titleEl.textContent = "Pleylist bo'sh";
         counterEl.textContent = "0 / 0";
-        listEl.innerHTML = "<li style='text-align:center; color:#94a3b8; padding:24px;'>📁 MP3 tugmasini bosib o'z qo'shiqlaringizni yuklang 🎄</li>";
+        listEl.innerHTML = "<li style='text-align:center; color:#94a3b8; padding:24px;'>📁 MP3 tugmasini bosib qo'shiq yuklang 🎄</li>";
         return;
     }
 
     titleEl.textContent = treklar[joriy].nom;
-    counterEl.textContent = `${joriy + 1} / ${treklar.length}`;
+    counterEl.textContent = (joriy + 1) + " / " + treklar.length;
 
     listEl.innerHTML = "";
-    treklar.forEach((trek, idx) => {
+    treklar.forEach(function(trek, idx) {
         const li = document.createElement("li");
         li.className = "playlist-item" + (idx === joriy ? " active" : "");
-        li.onclick = () => {
+        li.onclick = function() {
             joriy = idx;
-            xabarKorsat("Tanlandi ❄️");
+            xabarKorsat("Tanlandi");
             treknijuklashVaIjro(true);
         };
 
         const span = document.createElement("span");
         const audioBelgi = trek.url ? " 🔊" : "";
-        span.textContent = `${idx === joriy ? "▶ " : ""}${idx + 1}. ${trek.nom}${audioBelgi}`;
+        span.textContent = (idx === joriy ? "▶ " : "") + (idx + 1) + ". " + trek.nom + audioBelgi;
 
         const delBtn = document.createElement("button");
         delBtn.className = "delete-btn";
         delBtn.textContent = "✕";
-        delBtn.onclick = (e) => {
+        delBtn.onclick = function(e) {
             e.stopPropagation();
             trekOchir(idx);
         };
@@ -246,31 +242,31 @@ function trekQosh() {
     }
     bazagaSaqlash(nom, null, null);
     input.value = "";
-    xabarKorsat("Qo'shildi ✨");
+    xabarKorsat("Qo'shildi");
 }
 
-// Laptopdan MP3/Audio fayllarni o'qib yuklash
 function mp3Yuklash(event) {
     const fayllar = event.target.files;
     if (!fayllar || fayllar.length === 0) return;
 
     xabarKorsat("Yuklanmoqda...");
 
-    Array.from(fayllar).forEach((fayl) => {
+    for (let i = 0; i < fayllar.length; i++) {
+        const fayl = fayllar[i];
         const tozaNom = fayl.name.replace(/\.[^/.]+$/, "");
         const reader = new FileReader();
 
-        reader.onload = (e) => {
+        reader.onload = function(e) {
             bazagaSaqlash(tozaNom, e.target.result, fayl.type);
             xabarKorsat("Qo'shiq qo'shildi 🎵");
         };
 
-        reader.onerror = () => {
+        reader.onerror = function() {
             xabarKorsat("Faylni o'qishda xato!");
         };
 
         reader.readAsArrayBuffer(fayl);
-    });
+    }
 
     event.target.value = "";
 }
@@ -339,3 +335,8 @@ function aralashtir() {
         return;
     }
     for (let i = treklar.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = treklar[i];
+        treklar[i] = treklar[j];
+        treklar[j] = temp;
+        if (joriy === i) joriy = j;
