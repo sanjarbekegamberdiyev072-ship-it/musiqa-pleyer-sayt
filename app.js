@@ -74,8 +74,11 @@ function searchOnline() {
         var old = document.getElementById("jsonpScript");
         if (old) old.remove();
         var sc = document.createElement("script");
-        sc.id = "jsonpScript";
-        var apiBase = "https://" + "https://apple.com";
+       sc.id = "jsonpScript";
+var apiBase = "https://itunes." + "https://apple.com";
+sc.src = apiBase + encodeURIComponent(q) + "&entity=song&limit=4&callback=handleSearchData";
+document.body.appendChild(sc);
+
         sc.src = apiBase + encodeURIComponent(q) + "&entity=song&limit=4&callback=handleSearchData";
         document.body.appendChild(sc);
     }, 400);
