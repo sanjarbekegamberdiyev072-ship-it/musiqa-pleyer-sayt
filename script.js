@@ -13,7 +13,7 @@ function bazaniOch() {
         return;
     }
 
-    const request = indexedDB.open("MusiqaPleyerDB_v3", 1);
+    const request = indexedDB.open("MusiqaPleyerDB_v4", 1);
 
     request.onupgradeneeded = function(e) {
         db = e.target.result;
@@ -56,7 +56,7 @@ function bazadanYuklash() {
         if (treklar.length > 0) {
             joriy = 0;
             treknijuklashVaIjro(false);
-            xabarKorsat(treklar.length + " ta qo'shiq yuklandi");
+            xabarKorsat(treklar.length + " ta qo'shiq tayyor");
         } else {
             joriy = -1;
             ekranniYangila();
@@ -187,18 +187,52 @@ function treknijuklashVaIjro(avtoIjro) {
     ekranniYangila();
 }
 
+function qidiruvniTozalash() {
+    document.getElementById("trackInput").value = "";
+    ekranniYangila();
+}
+
+function tashqiQidiruv(platforma) {
+    const qidiruvMatni = document.getElementById("trackInput").value.trim();
+    const sorov = qidiruvMatni || (joriy !== -1 && treklar[joriy] ? treklar[joriy].nom : "");
+
+    if (!sorov) {
+        xabarKorsat("Avval qo'shiq nomini yozing!");
+        document.getElementById("trackInput").focus();
+        return;
+    }
+
+    const kodlangan = encodeURIComponent(sorov);
+    let havola = "";
+    if (platforma === "youtube") {
+        havola = "https://youtube.com" + kodlangan;
+        xabarKorsat("YouTube'da ochilmoqda...");
+    } else {
+        havola = "https://yandex.ru" + kodlangan;
+        xabarKorsat("Yandex Music'da ochilmoqda...");
+    }
+    window.open(havola, "_blank");
+}
+
 function ekranniYangila() {
     const titleEl = document.getElementById("currentTrackTitle");
     const counterEl = document.getElementById("trackCounter");
     const listEl = document.getElementById("playlistList");
     const playBtn = document.getElementById("playPauseBtn");
+    const inputEl = document.getElementById("trackInput");
+    const clearBtn = document.getElementById("clearInputBtn");
+    const headingEl = document.getElementById("playlistHeading");
+
+    const filtr = inputEl.value.trim().toLowerCase();
+    clearBtn.style.display = filtr.length > 0 ? "flex" : "none";
+    headingEl.textContent = filtr.length > 0 ? "🔍 Qidiruv natijalari" : "❄️ Qishki Pleylist";
 
     playBtn.textContent = ijroEtilmoqda ? "⏸" : "▶";
 
     if (treklar.length === 0 || joriy === -1) {
         titleEl.textContent = "Pleylist bo'sh";
         counterEl.textContent = "0 / 0";
-        listEl.innerHTML = "<li style='text-align:center; color:#94a3b8; padding:24px;'>📁 MP3 tugmasini bosib qo'shiq yuklang 🎄</li>";
+        listEl.innerHTML = "<li style='text-align:center; color:#94a3b8; padding:24px;'>📁 MP3 yuklang yoki nom yozib + Qo'shish bosing 🎄</li>";
         return;
     }
 
@@ -206,7 +240,14 @@ function ekranniYangila() {
     counterEl.textContent = (joriy + 1) + " / " + treklar.length;
 
     listEl.innerHTML = "";
+    let topilganlarSoni = 0;
+
     treklar.forEach(function(trek, idx) {
+        if (filtr && !trek.nom.toLowerCase().includes(filtr)) {
+            return;
+        }
+        topilganlarSoni++;
+
         const li = document.createElement("li");
         li.className = "playlist-item" + (idx === joriy ? " active" : "");
         li.onclick = function() {
@@ -231,6 +272,10 @@ function ekranniYangila() {
         li.appendChild(delBtn);
         listEl.appendChild(li);
     });
+
+    if (topilganlarSoni === 0 && filtr.length > 0) {
+        listEl.innerHTML = "<li style='text-align:center; color:#94a3b8; padding:18px; font-size:13px;'>Pleylistda topilmadi. Yuqoridagi <b>▶ YouTube</b> yoki <b>🎵 Yandex</b> tugmasini bosing!</li>";
+    }
 }
 
 function trekQosh() {
@@ -238,11 +283,13 @@ function trekQosh() {
     const nom = input.value.trim();
     if (!nom) {
         xabarKorsat("Avval qo'shiq nomini yozing!");
+        input.focus();
         return;
     }
     bazagaSaqlash(nom, null, null);
     input.value = "";
-    xabarKorsat("Qo'shildi");
+    xabarKorsat("Qo'shildi ✨");
+    ekranniYangila();
 }
 
 function mp3Yuklash(event) {
@@ -277,66 +324,3 @@ function trekOchir(idx) {
 
     bazadanOchirish(ochirilgan.id);
     if (ochirilgan.url) URL.revokeObjectURL(ochirilgan.url);
-    treklar.splice(idx, 1);
-
-    if (treklar.length === 0) {
-        joriy = -1;
-        treknijuklashVaIjro(false);
-    } else {
-        if (idx < joriy) joriy--;
-        else if (idx === joriy && joriy === treklar.length) joriy = 0;
-
-        if (ochirilganJoriymi) treknijuklashVaIjro(ijroEtilmoqda);
-        else ekranniYangila();
-    }
-    xabarKorsat("O'chirildi");
-}
-
-function keyingiTrek() {
-    if (treklar.length === 0) return;
-    if (rejim === 1) {
-        audio.currentTime = 0;
-        if (treklar[joriy].url) audio.play();
-        xabarKorsat("Bitta trek takrorlanmoqda");
-        return;
-    }
-    if (rejim === 2 && joriy === treklar.length - 1) {
-        ijroEtilmoqda = false;
-        audio.pause();
-        xabarKorsat("Pleylist tugadi");
-        ekranniYangila();
-        return;
-    }
-    joriy = (joriy + 1) % treklar.length;
-    xabarKorsat("Keyingi trek");
-    treknijuklashVaIjro(true);
-}
-
-function oldingiTrek() {
-    if (treklar.length === 0) return;
-    if (rejim === 1) {
-        audio.currentTime = 0;
-        if (treklar[joriy].url) audio.play();
-        xabarKorsat("Bitta trek takrorlanmoqda");
-        return;
-    }
-    if (rejim === 2 && joriy === 0) {
-        xabarKorsat("Bu birinchi trek");
-        return;
-    }
-    joriy = (joriy + treklar.length - 1) % treklar.length;
-    xabarKorsat("Oldingi trek");
-    treknijuklashVaIjro(true);
-}
-
-function aralashtir() {
-    if (treklar.length < 2) {
-        xabarKorsat("Kamida 2 ta trek kerak");
-        return;
-    }
-    for (let i = treklar.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const temp = treklar[i];
-        treklar[i] = treklar[j];
-        treklar[j] = temp;
-        if (joriy === i) joriy = j;
