@@ -1,4 +1,4 @@
-var tracks = [], cur = -1, mode = 0, playing = false, snowOn = true, db = null;
+var tracks = [], cur = -1, mode = 0, playing = false, snowOn = true, db = null, sTimer = null, sResults = [];
 var aud = document.getElementById("aud");
 var msg = function(t) { document.getElementById("msg").textContent = t; };
 
@@ -8,7 +8,7 @@ req.onsuccess = function(e) {
     db = e.target.result;
     db.transaction("songs", "readonly").objectStore("songs").getAll().onsuccess = function(ev) {
         tracks = (ev.target.result || []).map(function(r) {
-            return { id: r.id, name: r.name, url: r.file ? URL.createObjectURL(r.file) : null };
+            return { id: r.id, name: r.name, url: r.file ? URL.createObjectURL(r.file) : (r.remoteUrl || null) };
         });
         if (tracks.length) { cur = 0; load(false); msg(tracks.length + " ta qo'shiq saqlangan"); }
         else render();
@@ -16,29 +16,70 @@ req.onsuccess = function(e) {
 };
 req.onerror = render;
 
-function saveItem(name, file) {
-    var item = { id: null, name: name, url: file ? URL.createObjectURL(file) : null };
+function saveItem(name, file, remoteUrl) {
+    var url = file ? URL.createObjectURL(file) : (remoteUrl || null);
+    var item = { id: null, name: name, url: url };
     tracks.push(item);
     if (cur === -1) { cur = 0; load(true); } else render();
     if (db) {
-        db.transaction("songs", "readwrite").objectStore("songs").add({ name: name, file: file || null }).onsuccess = function(e) {
+        db.transaction("songs", "readwrite").objectStore("songs").add({ name: name, file: file || null, remoteUrl: remoteUrl || null }).onsuccess = function(e) {
             item.id = e.target.result;
         };
     }
 }
 
+function searchOnline() {
+    clearTimeout(sTimer);
+    var q = document.getElementById("inp").value.trim();
+    var sList = document.getElementById("sList");
+    if (q.length " +
+                           "<span style='max-width:230px;'>🎵 " + item.name + "</span>" +
+                           "<div style='display:flex;gap:5px;'>" +
+                           "<button class='add-btn' style='padding:4px 9px;background:#0284c7;' onclick='previewSong(" + idx + ")'>▶</button>" +
+                           "<button class='add-btn' style='padding:4px 9px;' onclick='addFound(" + idx + ")'>+ Qo'shish</button>" +
+                           "</div></li>";
+                }).join("");
+            })
+            .catch(function() { msg("Internet xatosi"); });
+    }, 400);
+}
+
+function previewSong(idx) {
+    var item = sResults[idx];
+    if (!item || !item.url) return;
+    aud.src = item.url;
+    aud.play();
+    playing = true;
+    document.getElementById("title").textContent = "Eshitilmoqda: " + item.name;
+    document.getElementById("playBtn").textContent = "⏸";
+    msg("Yoqsa + Qo'shish bosing 🎵");
+}
+
+function addFound(idx) {
+    var item = sResults[idx];
+    if (!item) return;
+    saveItem(item.name, null, item.url);
+    document.getElementById("inp").value = "";
+    document.getElementById("sList").innerHTML = "";
+    sResults = [];
+    msg("Pleylistga saqlandi ✨");
+}
+
 document.getElementById("fInp").onchange = function(e) {
     var files = e.target.files;
     if (!files || !files.length) return;
-    for (var i = 0; i < files.length; i++) saveItem(files[i].name.replace(/\.[^/.]+$/, ""), files[i]);
-    msg(files.length + " ta qo'shiq saqlandi 🎵");
+    for (var i = 0; i < files.length; i++) saveItem(files[i].name.replace(/\.[^/.]+$/, ""), files[i], null);
+    msg(files.length + " ta MP3 saqlandi 🎵");
     e.target.value = "";
 };
 
 function addText() {
     var inp = document.getElementById("inp"), v = inp.value.trim();
     if (!v) return msg("Nom yozing!");
-    saveItem(v, null); inp.value = ""; msg("Saqlandi ✨");
+    if (sResults.length > 0) return addFound(0);
+    saveItem(v, null, null);
+    inp.value = "";
+    msg("Saqlandi ✨");
 }
 
 function render() {
@@ -47,7 +88,7 @@ function render() {
     if (!tracks.length || cur === -1) {
         document.getElementById("title").textContent = "Pleylist bo'sh";
         document.getElementById("cnt").textContent = "0 / 0";
-        list.innerHTML = "<li style='text-align:center;color:#94a3b8;padding:20px;'>📁 MP3 tugmasini bosib laptopdan qo'shiq tanlang 🎄</li>";
+        list.innerHTML = "<li style='text-align:center;color:#94a3b8;padding:20px;'>Qo'shiq qidiring yoki 📁 MP3 yuklang 🎄</li>";
         return;
     }
     document.getElementById("title").textContent = tracks[cur].name;
