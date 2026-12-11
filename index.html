@@ -61,8 +61,13 @@
     </main>
 
     <audio id="aud"></audio>
-    <div style="position:fixed;left:-9999px;top:-9999px;"><div id="ytPlayer"></div></div>
-    <script src="https://youtube.com"></script>
+        <div style="position:fixed;left:0;bottom:0;opacity:0.01;pointer-events:none;"><div id="ytPlayer"></div></div>
+    <script>
+        var ytTag = document.createElement("script");
+       ytTag.src = "https://" + ["www", "youtube", "com"].join(".") + "/iframe_api";
+        document.body.appendChild(ytTag);
+    </script>
+
     <script src="app.js"></script>
 </body>
 </html>
