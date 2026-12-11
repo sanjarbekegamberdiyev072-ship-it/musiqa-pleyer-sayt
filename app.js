@@ -38,16 +38,42 @@ function uploadFiles(inp) {
 
 function onDeezerData(res) {
     var sList = document.getElementById("sList");
+    var q = document.getElementById("inp").value.trim().toLowerCase();
     sResults = [];
+
     if (!res || !res.data || res.data.length === 0) {
         sList.innerHTML = "";
         msg("Topilmadi, + Qo'shish bosing");
         return;
     }
-    msg(res.data.length + " ta qo'shiq topildi 🎵");
-    sResults = res.data.map(function(x) {
+
+    // 1. Begona qo'shiqlarni olib tashlash (faqat ijrochi yoki trek nomida qidirilgan so'z borlarini qoldirish)
+    var moslar = res.data.filter(function(x) {
+        var artist = (x.artist && x.artist.name) ? x.artist.name.toLowerCase() : "";
+        var title = x.title ? x.title.toLowerCase() : "";
+        return artist.indexOf(q) !== -1 || title.indexOf(q) !== -1;
+    });
+
+    // 2. Ijrochi ismi aynan qidirilgan so'zga mos keladiganlarini eng yuqoriga chiqarish
+    moslar.sort(function(a, b) {
+        var artA = a.artist.name.toLowerCase();
+        var artB = b.artist.name.toLowerCase();
+        var aExact = (artA === q || artA.indexOf(q) === 0) ? 1 : 0;
+        var bExact = (artB === q || artB.indexOf(q) === 0) ? 1 : 0;
+        return bExact - aExact;
+    });
+
+    if (moslar.length === 0) {
+        sList.innerHTML = "";
+        msg("Aniq moslik topilmadi");
+        return;
+    }
+
+    msg(moslar.length + " ta aniq qo'shiq topildi 🎵");
+    sResults = moslar.map(function(x) {
         return { name: x.artist.name + " - " + x.title, url: x.preview };
     });
+
     sList.innerHTML = sResults.map(function(item, idx) {
         return "<li class='playlist-item' style='background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);'>" +
                "<span style='max-width:220px;'>🎵 " + item.name + "</span>" +
@@ -57,6 +83,8 @@ function onDeezerData(res) {
                "</div></li>";
     }).join("");
 }
+
+
 
 function searchOnline() {
     clearTimeout(sTimer);
