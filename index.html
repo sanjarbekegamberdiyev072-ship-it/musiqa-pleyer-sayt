@@ -44,13 +44,15 @@
         </section>
 
         <section class="add-track-box">
-            <input type="text" id="inp" placeholder="Qo'shiq nomini yozing..." onkeypress="if(event.key==='Enter') addText()">
+            <input type="text" id="inp" placeholder="Qo'shiqchi yoki qo'shiq izlang..." oninput="searchOnline()" onkeypress="if(event.key==='Enter') addText()">
             <div class="mp3-upload-wrapper">
                 <span>📁 MP3</span>
                 <input type="file" id="fInp" accept="audio/*" multiple>
             </div>
             <button class="btn add-btn" onclick="addText()">+ Qo'shish</button>
         </section>
+
+        <ul class="playlist-list" id="sList" style="margin-bottom:12px; max-height:150px;"></ul>
 
         <section class="playlist-section">
             <div class="playlist-header"><h2>❄️ Qishki Pleylist</h2><span id="msg" class="toast">Tayyor</span></div>
