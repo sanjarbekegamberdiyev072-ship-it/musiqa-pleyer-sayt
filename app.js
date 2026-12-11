@@ -28,6 +28,16 @@ function saveItem(name, file, remoteUrl) {
     }
 }
 
+function uploadFiles(inp) {
+    var files = inp.files;
+    if (!files || !files.length) return;
+    for (var i = 0; i !== files.length; i++) {
+        saveItem(files[i].name.replace(/\.[^/.]+$/, ""), files[i], null);
+    }
+    msg(files.length + " ta MP3 saqlandi 🎵");
+    inp.value = "";
+}
+
 function handleSearchData(data) {
     var sList = document.getElementById("sList");
     sResults = [];
@@ -42,7 +52,7 @@ function handleSearchData(data) {
     });
     sList.innerHTML = sResults.map(function(item, idx) {
         return "<li class='playlist-item' style='background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);'>" +
-               "<span style='max-width:230px;'>🎵 " + item.name + "</span>" +
+               "<span style='max-width:220px;'>🎵 " + item.name + "</span>" +
                "<div style='display:flex;gap:5px;'>" +
                "<button class='add-btn' style='padding:4px 9px;background:#0284c7;' onclick='previewSong(" + idx + ")'>▶</button>" +
                "<button class='add-btn' style='padding:4px 9px;' onclick='addFound(" + idx + ")'>+ Qo'shish</button>" +
@@ -65,9 +75,10 @@ function searchOnline() {
         if (old) old.remove();
         var sc = document.createElement("script");
         sc.id = "jsonpScript";
-        sc.src = "https://apple.com" + encodeURIComponent(q) + "&entity=song&limit=4&callback=handleSearchData";
+        var apiBase = "https://" + "https://apple.com";
+        sc.src = apiBase + encodeURIComponent(q) + "&entity=song&limit=4&callback=handleSearchData";
         document.body.appendChild(sc);
-    }, 450);
+    }, 400);
 }
 
 function previewSong(idx) {
@@ -90,14 +101,6 @@ function addFound(idx) {
     sResults = [];
     msg("Pleylistga saqlandi ✨");
 }
-
-document.getElementById("fInp").onchange = function(e) {
-    var files = e.target.files;
-    if (!files || !files.length) return;
-    for (var i = 0; i !== files.length; i++) saveItem(files[i].name.replace(/\.[^/.]+$/, ""), files[i], null);
-    msg(files.length + " ta MP3 saqlandi 🎵");
-    e.target.value = "";
-};
 
 function addText() {
     var inp = document.getElementById("inp"), v = inp.value.trim();
