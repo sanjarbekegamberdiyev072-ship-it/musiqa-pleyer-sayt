@@ -3,14 +3,11 @@ var aud = document.getElementById("aud");
 var msg = function(t) { document.getElementById("msg").textContent = t; };
 
 var req = indexedDB.open("PleyerDB_2027", 1);
-req.onupgradeneeded = function(e) {
-    e.target.result.createObjectStore("songs", { keyPath: "id", autoIncrement: true });
-};
+req.onupgradeneeded = function(e) { e.target.result.createObjectStore("songs", { keyPath: "id", autoIncrement: true }); };
 req.onsuccess = function(e) {
     db = e.target.result;
     db.transaction("songs", "readonly").objectStore("songs").getAll().onsuccess = function(ev) {
-        var rows = ev.target.result || [];
-        tracks = rows.map(function(r) {
+        tracks = (ev.target.result || []).map(function(r) {
             return { id: r.id, name: r.name, url: r.file ? URL.createObjectURL(r.file) : null };
         });
         if (tracks.length) { cur = 0; load(false); msg(tracks.length + " ta qo'shiq saqlangan"); }
@@ -33,9 +30,7 @@ function saveItem(name, file) {
 document.getElementById("fInp").onchange = function(e) {
     var files = e.target.files;
     if (!files || !files.length) return;
-    for (var i = 0; i < files.length; i++) {
-        saveItem(files[i].name.replace(/\.[^/.]+$/, ""), files[i]);
-    }
+    for (var i = 0; i < files.length; i++) saveItem(files[i].name.replace(/\.[^/.]+$/, ""), files[i]);
     msg(files.length + " ta qo'shiq saqlandi 🎵");
     e.target.value = "";
 };
@@ -43,9 +38,7 @@ document.getElementById("fInp").onchange = function(e) {
 function addText() {
     var inp = document.getElementById("inp"), v = inp.value.trim();
     if (!v) return msg("Nom yozing!");
-    saveItem(v, null);
-    inp.value = "";
-    msg("Saqlandi ✨");
+    saveItem(v, null); inp.value = ""; msg("Saqlandi ✨");
 }
 
 function render() {
@@ -67,24 +60,18 @@ function render() {
 }
 
 function pick(i) { cur = i; load(true); }
-
 function del(e, i) {
     e.stopPropagation();
     var isCur = (i === cur), id = tracks[i].id;
     if (db && id !== null) db.transaction("songs", "readwrite").objectStore("songs").delete(id);
     tracks.splice(i, 1);
     if (!tracks.length) { cur = -1; load(false); }
-    else {
-        if (i < cur) cur--; else if (i === cur && cur === tracks.length) cur = 0;
-        isCur ? load(playing) : render();
-    }
+    else { if (i < cur) cur--; else if (i === cur && cur === tracks.length) cur = 0; isCur ? load(playing) : render(); }
     msg("O'chirildi");
 }
 
 function load(auto) {
-    if (!tracks.length || cur === -1) {
-        aud.pause(); aud.src = ""; document.getElementById("pBar").style.width = "0%"; return render();
-    }
+    if (!tracks.length || cur === -1) { aud.pause(); aud.src = ""; document.getElementById("pBar").style.width = "0%"; return render(); }
     if (tracks[cur].url) {
         aud.src = tracks[cur].url;
         if (auto) aud.play().then(function() { playing = true; render(); }).catch(function() { playing = false; render(); });
@@ -117,35 +104,18 @@ function shuffle() {
     msg("Aralashtirildi"); render();
 }
 
-function setMode(m) {
-    mode = m;
-    for (var i = 0; i < 3; i++) document.getElementById("m" + i).classList.toggle("active", i === m);
-}
-
+function setMode(m) { mode = m; for (var i = 0; i < 3; i++) document.getElementById("m" + i).classList.toggle("active", i === m); }
 function togglePlay() {
     if (!tracks.length || cur === -1) return;
-    if (playing) { aud.pause(); playing = false; }
-    else { if (tracks[cur].url) aud.play(); playing = true; }
+    if (playing) { aud.pause(); playing = false; } else { if (tracks[cur].url) aud.play(); playing = true; }
     render();
 }
 
-function fmt(s) {
-    return isNaN(s) ? "0:00" : Math.floor(s / 60) + ":" + (Math.floor(s % 60) < 10 ? "0" : "") + Math.floor(s % 60);
-}
-
-function seek(e) {
-    if (aud.duration) {
-        var box = document.getElementById("pBox");
-        aud.currentTime = ((e.clientX - box.getBoundingClientRect().left) / box.offsetWidth) * aud.duration;
-    }
-}
-
+function fmt(s) { return isNaN(s) ? "0:00" : Math.floor(s / 60) + ":" + (Math.floor(s % 60) < 10 ? "0" : "") + Math.floor(s % 60); }
+function seek(e) { if (aud.duration) aud.currentTime = ((e.clientX - document.getElementById("pBox").getBoundingClientRect().left) / document.getElementById("pBox").offsetWidth) * aud.duration; }
 function qorToggle() {
-    snowOn = !snowOn;
-    document.getElementById("snow").classList.toggle("hidden", !snowOn);
-    var b = document.getElementById("snowBtn");
-    b.classList.toggle("active", snowOn);
-    b.textContent = snowOn ? "❄️ Qor: Yoniq" : "❄️ Qor: O'chiq";
+    snowOn = !snowOn; document.getElementById("snow").classList.toggle("hidden", !snowOn);
+    var b = document.getElementById("snowBtn"); b.classList.toggle("active", snowOn); b.textContent = snowOn ? "❄️ Qor: Yoniq" : "❄️ Qor: O'chiq";
 }
 
 aud.ontimeupdate = function() {
@@ -158,14 +128,9 @@ aud.ontimeupdate = function() {
 aud.onended = next;
 
 for (var i = 0; i < 35; i++) {
-    var f = document.createElement("div");
-    f.className = "snowflake";
-    f.textContent = ["❄", "❅", "❆", "•"][i % 4];
-    f.style.left = Math.random() * 100 + "vw";
-    f.style.fontSize = (Math.random() * 12 + 10) + "px";
-    f.style.opacity = "0.6";
-    f.style.animationDuration = (Math.random() * 6 + 6) + "s";
+    var f = document.createElement("div"); f.className = "snowflake"; f.textContent = ["❄", "❅", "❆", "•"][i % 4];
+    f.style.left = Math.random() * 100 + "vw"; f.style.fontSize = (Math.random() * 12 + 10) + "px";
+    f.style.opacity = "0.6"; f.style.animationDuration = (Math.random() * 6 + 6) + "s";
     document.getElementById("snow").appendChild(f);
 }
-
 render();
