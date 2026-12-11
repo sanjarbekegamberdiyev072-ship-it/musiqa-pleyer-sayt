@@ -36,43 +36,44 @@ function uploadFiles(inp) {
     inp.value = "";
 }
 
-function onDeezerData(res) {
+var rawPool = [];
+
+function renderMergedResults() {
     var sList = document.getElementById("sList");
     var q = document.getElementById("inp").value.trim().toLowerCase();
     sResults = [];
 
-    if (!res || !res.data || res.data.length === 0) {
+    if (!q || q.length === 1) {
+        sList.innerHTML = "";
+        return;
+    }
+
+    // 1. Mos keladiganlarni filtrlash va dublikatlarni olib tashlash
+    var seen = {};
+    var moslar = rawPool.filter(function(item) {
+        var key = item.name.toLowerCase().trim();
+        if (seen[key]) return false;
+        seen[key] = true;
+        return key.indexOf(q) !== -1;
+    });
+
+    // 2. Ijrochi ismi aynan qidirilgan so'z bilan boshlanadiganlarini eng yuqoriga chiqarish
+    moslar.sort(function(a, b) {
+        var nameA = a.name.toLowerCase();
+        var nameB = b.name.toLowerCase();
+        var aStarts = (nameA.indexOf(q) === 0) ? 1 : 0;
+        var bStarts = (nameB.indexOf(q) === 0) ? 1 : 0;
+        return bStarts - aStarts;
+    });
+
+    if (moslar.length === 0) {
         sList.innerHTML = "";
         msg("Topilmadi, + Qo'shish bosing");
         return;
     }
 
-    // 1. Begona qo'shiqlarni olib tashlash (faqat ijrochi yoki trek nomida qidirilgan so'z borlarini qoldirish)
-    var moslar = res.data.filter(function(x) {
-        var artist = (x.artist && x.artist.name) ? x.artist.name.toLowerCase() : "";
-        var title = x.title ? x.title.toLowerCase() : "";
-        return artist.indexOf(q) !== -1 || title.indexOf(q) !== -1;
-    });
-
-    // 2. Ijrochi ismi aynan qidirilgan so'zga mos keladiganlarini eng yuqoriga chiqarish
-    moslar.sort(function(a, b) {
-        var artA = a.artist.name.toLowerCase();
-        var artB = b.artist.name.toLowerCase();
-        var aExact = (artA === q || artA.indexOf(q) === 0) ? 1 : 0;
-        var bExact = (artB === q || artB.indexOf(q) === 0) ? 1 : 0;
-        return bExact - aExact;
-    });
-
-    if (moslar.length === 0) {
-        sList.innerHTML = "";
-        msg("Aniq moslik topilmadi");
-        return;
-    }
-
-    msg(moslar.length + " ta aniq qo'shiq topildi 🎵");
-    sResults = moslar.map(function(x) {
-        return { name: x.artist.name + " - " + x.title, url: x.preview };
-    });
+    msg(moslar.length + " ta qo'shiq topildi (3 ta baza) 🎵");
+    sResults = moslar;
 
     sList.innerHTML = sResults.map(function(item, idx) {
         return "<li class='playlist-item' style='background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);'>" +
@@ -82,6 +83,79 @@ function onDeezerData(res) {
                "<button class='add-btn' style='padding:4px 9px;' onclick='addFound(" + idx + ")'>+ Qo'shish</button>" +
                "</div></li>";
     }).join("");
+}
+
+function onDeezerData(res) {
+    if (res && res.data) {
+        res.data.forEach(function(x) {
+            if (x.preview) {
+                rawPool.push({ name: x.artist.name + " - " + x.title, url: x.preview });
+            }
+        });
+        renderMergedResults();
+    }
+}
+
+function onItunesData(res) {
+    if (res && res.results) {
+        res.results.forEach(function(x) {
+            if (x.previewUrl) {
+                rawPool.push({ name: x.artistName + " - " + x.trackName, url: x.previewUrl });
+            }
+        });
+        renderMergedResults();
+    }
+}
+
+function searchOnline() {
+    clearTimeout(sTimer);
+    var q = document.getElementById("inp").value.trim();
+    var sList = document.getElementById("sList");
+    if (q.length === 0 || q.length === 1) {
+        sList.innerHTML = "";
+        sResults = [];
+        rawPool = [];
+        return;
+    }
+
+    msg("3 ta bazadan qidirilmoqda...");
+    sTimer = setTimeout(function() {
+        rawPool = [];
+
+        // 1-baza: Deezer (JSONP)
+        var oldDz = document.getElementById("dzScript");
+        if (oldDz) oldDz.remove();
+        var sc1 = document.createElement("script");
+        sc1.id = "dzScript";
+        var dzHost = ["api", "deezer", "com"].join(".");
+        sc1.src = "https://" + dzHost + "/search?q=" + encodeURIComponent(q) + "&limit=25&output=jsonp&callback=onDeezerData";
+        document.body.appendChild(sc1);
+
+        // 2-baza: iTunes (JSONP)
+        var oldIt = document.getElementById("itScript");
+        if (oldIt) oldIt.remove();
+        var sc2 = document.createElement("script");
+        sc2.id = "itScript";
+        var itHost = ["itu" + "nes", "ap" + "ple", "com"].join(".");
+        sc2.src = "https://" + itHost + "/search?term=" + encodeURIComponent(q) + "&entity=song&limit=25&callback=onItunesData";
+        document.body.appendChild(sc2);
+
+        // 3-baza: Audius (Ochiq Web3 musiqa bazasi — to'liq treklar ko'p)
+        var auHost = ["discoveryprovider", "audius", "co"].join(".");
+        fetch("https://" + auHost + "/v1/tracks/search?query=" + encodeURIComponent(q) + "&limit=15")
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d && d.data) {
+                    d.data.forEach(function(t) {
+                        var streamUrl = "https://" + auHost + "/v1/tracks/" + t.id + "/stream";
+                        var artist = (t.user && t.user.name) ? t.user.name : "Artist";
+                        rawPool.push({ name: artist + " - " + t.title, url: streamUrl });
+                    });
+                    renderMergedResults();
+                }
+            })
+            .catch(function() {});
+    }, 400);
 }
 
 
