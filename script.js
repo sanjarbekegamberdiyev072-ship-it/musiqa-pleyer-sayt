@@ -1,21 +1,20 @@
 let treklar = [
-    "Frank Sinatra - Let It Snow! ❄️",
-    "Wham! - Last Christmas 🎄",
-    "Mariah Carey - All I Want for Christmas ✨",
-    "Hans Zimmer - Time"
+    { nom: "Jingle Bells (Qishki ohang) ❄️", url: "https://google.com" },
+    { nom: "Deck the Halls (Yangi yil) 🎄", url: "https://google.com" },
+    { nom: "We Wish You a Merry Christmas ✨", url: "https://google.com" }
 ];
+
 let joriy = 0;
 let rejim = 0; // 0: Doiraviy, 1: Bitta trek, 2: Takrorlamaslik
-let ijroEtilmoqda = true;
-let progress = 0;
+let ijroEtilmoqda = false;
 let qorYoniq = true;
+
+const audio = document.getElementById("audioPlayer");
 
 function qorYogdir() {
     const container = document.getElementById("snowContainer");
     const belgilar = ["❄", "❅", "❆", "•"];
-    const soni = 38;
-
-    for (let i = 0; i < soni; i++) {
+    for (let i = 0; i < 38; i++) {
         const flake = document.createElement("div");
         flake.className = "snowflake";
         flake.textContent = belgilar[Math.floor(Math.random() * belgilar.length)];
@@ -28,12 +27,10 @@ function qorYogdir() {
     }
 }
 
-// Qorni yoqish va o'chirish tugmasi funksiyasi
 function qorBoshqarish() {
     qorYoniq = !qorYoniq;
     const container = document.getElementById("snowContainer");
     const btn = document.getElementById("snowToggleBtn");
-
     if (qorYoniq) {
         container.classList.remove("hidden");
         btn.classList.add("active");
@@ -51,6 +48,42 @@ function xabarKorsat(matn) {
     document.getElementById("toastMessage").textContent = matn;
 }
 
+function vaqtFormat(soniya) {
+    if (isNaN(soniya) || soniya < 0) return "0:00";
+    const min = Math.floor(soniya / 60);
+    const sec = Math.floor(soniya % 60);
+    return `${min}:${sec < 10 ? "0" : ""}${sec}`;
+}
+
+function treknijuklashVaIjro(avtoIjro = true) {
+    if (treklar.length === 0 || joriy === -1) {
+        audio.pause();
+        audio.src = "";
+        ekranniYangila();
+        return;
+    }
+
+    const trek = treklar[joriy];
+    if (trek.url) {
+        audio.src = trek.url;
+        if (avtoIjro) {
+            audio.play().then(() => {
+                ijroEtilmoqda = true;
+                ekranniYangila();
+            }).catch(() => {
+                ijroEtilmoqda = false;
+                xabarKorsat("Ijro uchun ▶ bosing");
+                ekranniYangila();
+            });
+        }
+    } else {
+        audio.pause();
+        audio.src = "";
+        ijroEtilmoqda = avtoIjro;
+    }
+    ekranniYangila();
+}
+
 function ekranniYangila() {
     const titleEl = document.getElementById("currentTrackTitle");
     const counterEl = document.getElementById("trackCounter");
@@ -62,27 +95,26 @@ function ekranniYangila() {
     if (treklar.length === 0 || joriy === -1) {
         titleEl.textContent = "Pleylist bo'sh";
         counterEl.textContent = "0 / 0";
-        listEl.innerHTML = "<li style='text-align:center; color:#94a3b8; padding:20px;'>Yangi yil qo'shig'ini qo'shing 🎄</li>";
+        listEl.innerHTML = "<li style='text-align:center; color:#94a3b8; padding:20px;'>Qo'shiq yozing yoki 📁 MP3 yuklang 🎄</li>";
         return;
     }
 
-    titleEl.textContent = treklar[joriy];
+    titleEl.textContent = treklar[joriy].nom;
     counterEl.textContent = `${joriy + 1} / ${treklar.length}`;
 
     listEl.innerHTML = "";
-    treklar.forEach((nom, idx) => {
+    treklar.forEach((trek, idx) => {
         const li = document.createElement("li");
         li.className = "playlist-item" + (idx === joriy ? " active" : "");
         li.onclick = () => {
             joriy = idx;
-            progress = 0;
-            ijroEtilmoqda = true;
             xabarKorsat("Tanlandi ❄️");
-            ekranniYangila();
+            treknijuklashVaIjro(true);
         };
 
         const span = document.createElement("span");
-        span.textContent = `${idx === joriy ? "▶ " : ""}${idx + 1}. ${nom}`;
+        const audioBelgi = trek.url ? " 🔊" : "";
+        span.textContent = `${idx === joriy ? "▶ " : ""}${idx + 1}. ${trek.nom}${audioBelgi}`;
 
         const delBtn = document.createElement("button");
         delBtn.className = "delete-btn";
@@ -98,56 +130,90 @@ function ekranniYangila() {
     });
 }
 
+// Matn yozib qo'shiq qo'shish
 function trekQosh() {
     const input = document.getElementById("trackInput");
     const nom = input.value.trim();
     if (!nom) {
-        xabarKorsat("Nom kiriting!");
+        xabarKorsat("Avval qo'shiq nomini yozing!");
         return;
     }
-    treklar.push(nom);
-    if (joriy === -1) joriy = 0;
+    treklar.push({ nom: nom, url: null });
     input.value = "";
+    if (joriy === -1) {
+        joriy = 0;
+        treknijuklashVaIjro(true);
+    } else {
+        ekranniYangila();
+    }
     xabarKorsat("Qo'shildi ✨");
-    ekranniYangila();
+}
+
+// Kompyuterdan haqiqiy MP3/audio fayllarni yuklash
+function mp3Yuklash(event) {
+    const fayllar = event.target.files;
+    if (!fayllar || fayllar.length === 0) return;
+
+    const yangiBoshlash = (joriy === -1);
+    for (let i = 0; i < fayllar.length; i++) {
+        const fayl = fayllar[i];
+        const tozaNom = fayl.name.replace(/\.[^/.]+$/, ""); // .mp3 kengaytmasini olib tashlash
+        const faylUrl = URL.createObjectURL(fayl);
+        treklar.push({ nom: tozaNom, url: faylUrl });
+    }
+
+    if (yangiBoshlash) {
+        joriy = 0;
+        treknijuklashVaIjro(true);
+    } else {
+        ekranniYangila();
+    }
+    xabarKorsat(`${fayllar.length} ta audio qo'shildi 🎵`);
+    event.target.value = "";
 }
 
 function trekOchir(idx) {
+    const ochirilganJoriymi = (idx === joriy);
     treklar.splice(idx, 1);
+
     if (treklar.length === 0) {
         joriy = -1;
-    } else if (idx < joriy) {
-        joriy--;
-    } else if (idx === joriy && joriy === treklar.length) {
-        joriy = 0;
+        treknijuklashVaIjro(false);
+    } else {
+        if (idx < joriy) joriy--;
+        else if (idx === joriy && joriy === treklar.length) joriy = 0;
+
+        if (ochirilganJoriymi) treknijuklashVaIjro(ijroEtilmoqda);
+        else ekranniYangila();
     }
     xabarKorsat("O'chirildi");
-    ekranniYangila();
 }
 
 function keyingiTrek() {
     if (treklar.length === 0) return;
     if (rejim === 1) {
-        progress = 0;
+        audio.currentTime = 0;
+        if (treklar[joriy].url) audio.play();
         xabarKorsat("Bitta trek takrorlanmoqda");
         return;
     }
     if (rejim === 2 && joriy === treklar.length - 1) {
         ijroEtilmoqda = false;
+        audio.pause();
         xabarKorsat("Pleylist tugadi");
         ekranniYangila();
         return;
     }
     joriy = (joriy + 1) % treklar.length;
-    progress = 0;
     xabarKorsat("Keyingi trek");
-    ekranniYangila();
+    treknijuklashVaIjro(true);
 }
 
 function oldingiTrek() {
     if (treklar.length === 0) return;
     if (rejim === 1) {
-        progress = 0;
+        audio.currentTime = 0;
+        if (treklar[joriy].url) audio.play();
         xabarKorsat("Bitta trek takrorlanmoqda");
         return;
     }
@@ -156,9 +222,8 @@ function oldingiTrek() {
         return;
     }
     joriy = (joriy + treklar.length - 1) % treklar.length;
-    progress = 0;
     xabarKorsat("Oldingi trek");
-    ekranniYangila();
+    treknijuklashVaIjro(true);
 }
 
 function aralashtir() {
@@ -186,21 +251,39 @@ function rejimOzgartir(yangiRejim) {
 }
 
 function ijroHolati() {
-    if (treklar.length === 0) return;
-    ijroEtilmoqda = !ijroEtilmoqda;
+    if (treklar.length === 0 || joriy === -1) return;
+    if (ijroEtilmoqda) {
+        audio.pause();
+        ijroEtilmoqda = false;
+    } else {
+        if (treklar[joriy].url) {
+            if (!audio.src) audio.src = treklar[joriy].url;
+            audio.play();
+        }
+        ijroEtilmoqda = true;
+    }
     ekranniYangila();
 }
 
-setInterval(() => {
-    if (ijroEtilmoqda && treklar.length > 0 && joriy !== -1) {
-        progress += 1;
-        if (progress >= 100) {
-            progress = 0;
-            keyingiTrek();
-        }
-        document.getElementById("progressBar").style.width = progress + "%";
+function vaqtniOtkazish(event) {
+    if (!audio.duration) return;
+    const rect = document.getElementById("progressContainer").getBoundingClientRect();
+    const foiz = (event.clientX - rect.left) / rect.width;
+    audio.currentTime = foiz * audio.duration;
+}
+
+audio.addEventListener("timeupdate", () => {
+    if (audio.duration) {
+        const foiz = (audio.currentTime / audio.duration) * 100;
+        document.getElementById("progressBar").style.width = foiz + "%";
+        document.getElementById("currentTime").textContent = vaqtFormat(audio.currentTime);
+        document.getElementById("totalDuration").textContent = vaqtFormat(audio.duration);
     }
-}, 150);
+});
+
+audio.addEventListener("ended", () => {
+    keyingiTrek();
+});
 
 qorYogdir();
-ekranniYangila();
+treknijuklashVaIjro(false);
