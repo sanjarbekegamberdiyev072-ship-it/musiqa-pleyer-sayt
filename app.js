@@ -38,28 +38,6 @@ function uploadFiles(inp) {
     inp.value = "";
 }
 
-function handleSearchData(data) {
-    var sList = document.getElementById("sList");
-    sResults = [];
-    if (!data || !data.results || data.results.length === 0) {
-        sList.innerHTML = "";
-        msg("Topilmadi, + Qo'shish bosing");
-        return;
-    }
-    msg(data.results.length + " ta qo'shiq topildi 🎵");
-    sResults = data.results.map(function(x) {
-        return { name: x.artistName + " - " + x.trackName, url: x.previewUrl };
-    });
-    sList.innerHTML = sResults.map(function(item, idx) {
-        return "<li class='playlist-item' style='background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);'>" +
-               "<span style='max-width:220px;'>🎵 " + item.name + "</span>" +
-               "<div style='display:flex;gap:5px;'>" +
-               "<button class='add-btn' style='padding:4px 9px;background:#0284c7;' onclick='previewSong(" + idx + ")'>▶</button>" +
-               "<button class='add-btn' style='padding:4px 9px;' onclick='addFound(" + idx + ")'>+ Qo'shish</button>" +
-               "</div></li>";
-    }).join("");
-}
-
 function searchOnline() {
     clearTimeout(sTimer);
     var q = document.getElementById("inp").value.trim();
@@ -71,17 +49,34 @@ function searchOnline() {
     }
     msg("Qidirilmoqda...");
     sTimer = setTimeout(function() {
-        var old = document.getElementById("jsonpScript");
-        if (old) old.remove();
-        var sc = document.createElement("script");
-       sc.id = "jsonpScript";
-var apiBase = "https://itunes." + "https://apple.com";
-sc.src = apiBase + encodeURIComponent(q) + "&entity=song&limit=4&callback=handleSearchData";
-document.body.appendChild(sc);
-
-        sc.src = apiBase + encodeURIComponent(q) + "&entity=song&limit=4&callback=handleSearchData";
-        document.body.appendChild(sc);
-    }, 400);
+        var host = ["itu" + "nes", "ap" + "ple", "com"].join(".");
+        var url = "https://" + host + "/search?term=" + encodeURIComponent(q) + "&entity=song&limit=4";
+        fetch(url)
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                sResults = [];
+                if (!data || !data.results || data.results.length === 0) {
+                    sList.innerHTML = "";
+                    msg("Topilmadi, + Qo'shish bosing");
+                    return;
+                }
+                msg(data.results.length + " ta qo'shiq topildi 🎵");
+                sResults = data.results.map(function(x) {
+                    return { name: x.artistName + " - " + x.trackName, url: x.previewUrl };
+                });
+                sList.innerHTML = sResults.map(function(item, idx) {
+                    return "<li class='playlist-item' style='background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);'>" +
+                           "<span style='max-width:220px;'>🎵 " + item.name + "</span>" +
+                           "<div style='display:flex;gap:5px;'>" +
+                           "<button class='add-btn' style='padding:4px 9px;background:#0284c7;' onclick='previewSong(" + idx + ")'>▶</button>" +
+                           "<button class='add-btn' style='padding:4px 9px;' onclick='addFound(" + idx + ")'>+ Qo'shish</button>" +
+                           "</div></li>";
+                }).join("");
+            })
+            .catch(function() {
+                msg("Xato: Internetni tekshiring");
+            });
+    }, 450);
 }
 
 function previewSong(idx) {
