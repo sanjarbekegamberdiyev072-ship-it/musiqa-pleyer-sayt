@@ -70,7 +70,7 @@ function searchOnline() {
         var sc = document.createElement("script");
         sc.id = "dzScript";
         var domain = ["api", "deezer", "com"].join(".");
-        sc.src = "https://" + domain + "/search?q=" + encodeURIComponent(q) + "&limit=4&output=jsonp&callback=onDeezerData";
+        sc.src = "https://" + domain + "/search?q=" + encodeURIComponent(q) + "&limit=35&output=jsonp&callback=onDeezerData";
         document.body.appendChild(sc);
     }, 350);
 }
