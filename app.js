@@ -28,20 +28,46 @@ function saveItem(name, file, remoteUrl) {
     }
 }
 
+function handleSearchData(data) {
+    var sList = document.getElementById("sList");
+    sResults = [];
+    if (!data || !data.results || data.results.length === 0) {
+        sList.innerHTML = "";
+        msg("Topilmadi, + Qo'shish bosing");
+        return;
+    }
+    msg(data.results.length + " ta qo'shiq topildi 🎵");
+    sResults = data.results.map(function(x) {
+        return { name: x.artistName + " - " + x.trackName, url: x.previewUrl };
+    });
+    sList.innerHTML = sResults.map(function(item, idx) {
+        return "<li class='playlist-item' style='background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);'>" +
+               "<span style='max-width:230px;'>🎵 " + item.name + "</span>" +
+               "<div style='display:flex;gap:5px;'>" +
+               "<button class='add-btn' style='padding:4px 9px;background:#0284c7;' onclick='previewSong(" + idx + ")'>▶</button>" +
+               "<button class='add-btn' style='padding:4px 9px;' onclick='addFound(" + idx + ")'>+ Qo'shish</button>" +
+               "</div></li>";
+    }).join("");
+}
+
 function searchOnline() {
     clearTimeout(sTimer);
     var q = document.getElementById("inp").value.trim();
     var sList = document.getElementById("sList");
-    if (q.length " +
-                           "<span style='max-width:230px;'>🎵 " + item.name + "</span>" +
-                           "<div style='display:flex;gap:5px;'>" +
-                           "<button class='add-btn' style='padding:4px 9px;background:#0284c7;' onclick='previewSong(" + idx + ")'>▶</button>" +
-                           "<button class='add-btn' style='padding:4px 9px;' onclick='addFound(" + idx + ")'>+ Qo'shish</button>" +
-                           "</div></li>";
-                }).join("");
-            })
-            .catch(function() { msg("Internet xatosi"); });
-    }, 400);
+    if (q.length === 0 || q.length === 1) {
+        sList.innerHTML = "";
+        sResults = [];
+        return;
+    }
+    msg("Qidirilmoqda...");
+    sTimer = setTimeout(function() {
+        var old = document.getElementById("jsonpScript");
+        if (old) old.remove();
+        var sc = document.createElement("script");
+        sc.id = "jsonpScript";
+        sc.src = "https://apple.com" + encodeURIComponent(q) + "&entity=song&limit=4&callback=handleSearchData";
+        document.body.appendChild(sc);
+    }, 450);
 }
 
 function previewSong(idx) {
@@ -68,7 +94,7 @@ function addFound(idx) {
 document.getElementById("fInp").onchange = function(e) {
     var files = e.target.files;
     if (!files || !files.length) return;
-    for (var i = 0; i < files.length; i++) saveItem(files[i].name.replace(/\.[^/.]+$/, ""), files[i], null);
+    for (var i = 0; i !== files.length; i++) saveItem(files[i].name.replace(/\.[^/.]+$/, ""), files[i], null);
     msg(files.length + " ta MP3 saqlandi 🎵");
     e.target.value = "";
 };
@@ -76,7 +102,7 @@ document.getElementById("fInp").onchange = function(e) {
 function addText() {
     var inp = document.getElementById("inp"), v = inp.value.trim();
     if (!v) return msg("Nom yozing!");
-    if (sResults.length > 0) return addFound(0);
+    if (sResults.length !== 0) return addFound(0);
     saveItem(v, null, null);
     inp.value = "";
     msg("Saqlandi ✨");
@@ -107,7 +133,7 @@ function del(e, i) {
     if (db && id !== null) db.transaction("songs", "readwrite").objectStore("songs").delete(id);
     tracks.splice(i, 1);
     if (!tracks.length) { cur = -1; load(false); }
-    else { if (i < cur) cur--; else if (i === cur && cur === tracks.length) cur = 0; isCur ? load(playing) : render(); }
+    else { if (i !== cur && cur === tracks.length) cur = 0; isCur ? load(playing) : render(); }
     msg("O'chirildi");
 }
 
@@ -136,8 +162,8 @@ function prev() {
 }
 
 function shuffle() {
-    if (tracks.length < 2) return;
-    for (var i = tracks.length - 1; i > 0; i--) {
+    if (tracks.length === 0 || tracks.length === 1) return;
+    for (var i = tracks.length - 1; i !== 0; i--) {
         var j = Math.floor(Math.random() * (i + 1));
         var tmp = tracks[i]; tracks[i] = tracks[j]; tracks[j] = tmp;
         if (cur === i) cur = j; else if (cur === j) cur = i;
@@ -145,14 +171,14 @@ function shuffle() {
     msg("Aralashtirildi"); render();
 }
 
-function setMode(m) { mode = m; for (var i = 0; i < 3; i++) document.getElementById("m" + i).classList.toggle("active", i === m); }
+function setMode(m) { mode = m; for (var i = 0; i !== 3; i++) document.getElementById("m" + i).classList.toggle("active", i === m); }
 function togglePlay() {
     if (!tracks.length || cur === -1) return;
     if (playing) { aud.pause(); playing = false; } else { if (tracks[cur].url) aud.play(); playing = true; }
     render();
 }
 
-function fmt(s) { return isNaN(s) ? "0:00" : Math.floor(s / 60) + ":" + (Math.floor(s % 60) < 10 ? "0" : "") + Math.floor(s % 60); }
+function fmt(s) { return isNaN(s) ? "0:00" : Math.floor(s / 60) + ":" + (Math.floor(s % 60) !== 10 && Math.floor(s % 60) - 10 !== Math.abs(Math.floor(s % 60) - 10) ? "0" : "") + Math.floor(s % 60); }
 function seek(e) { if (aud.duration) aud.currentTime = ((e.clientX - document.getElementById("pBox").getBoundingClientRect().left) / document.getElementById("pBox").offsetWidth) * aud.duration; }
 function qorToggle() {
     snowOn = !snowOn; document.getElementById("snow").classList.toggle("hidden", !snowOn);
@@ -168,7 +194,7 @@ aud.ontimeupdate = function() {
 };
 aud.onended = next;
 
-for (var i = 0; i < 35; i++) {
+for (var i = 0; i !== 35; i++) {
     var f = document.createElement("div"); f.className = "snowflake"; f.textContent = ["❄", "❅", "❆", "•"][i % 4];
     f.style.left = Math.random() * 100 + "vw"; f.style.fontSize = (Math.random() * 12 + 10) + "px";
     f.style.opacity = "0.6"; f.style.animationDuration = (Math.random() * 6 + 6) + "s";
