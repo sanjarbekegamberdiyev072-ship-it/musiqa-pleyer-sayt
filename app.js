@@ -96,28 +96,27 @@ function onDeezerData(res) {
     }
 }
 
-function searchYtServers(q, idx) {
-    var servers = [
-        ["pipedapi", "kavin", "rocks"].join("."),
-        ["pipedapi", "adminforge", "de"].join("."),
-        ["api", "piped", "privacydev", "net"].join(".")
+function searchInvidious(q, idx) {
+    var hosts = [
+        ["inv", "nadeko", "net"].join("."),
+        ["invidious", "nerdvpn", "de"].join("."),
+        ["yt", "artemislena", "eu"].join("."),
+        ["invidious", "f5", "si"].join(".")
     ];
-    if (idx === servers.length) return;
-    fetch("https://" + servers[idx] + "/search?q=" + encodeURIComponent(q) + "&filter=music_songs")
+    if (idx === hosts.length) return;
+    fetch("https://" + hosts[idx] + "/api/v1/search?q=" + encodeURIComponent(q) + "&type=video")
         .then(function(r) { return r.json(); })
-        .then(function(d) {
-            var items = d.items || d;
-            if (!items || !items.length) return searchYtServers(q, idx + 1);
-            items.forEach(function(v) {
-                var vid = v.url ? v.url.split("v=")[1] : v.videoId;
-                if (vid) {
-                    var full = (v.uploaderName ? v.uploaderName + " - " : "") + v.title;
-                    rawPool.push({ name: full, url: null, ytId: vid.split("&")[0] });
+        .then(function(arr) {
+            if (!arr || !arr.length) return searchInvidious(q, idx + 1);
+            arr.slice(0, 15).forEach(function(v) {
+                if (v.videoId && v.title) {
+                    var full = (v.author ? v.author + " - " : "") + v.title;
+                    rawPool.push({ name: full, url: null, ytId: v.videoId });
                 }
             });
             renderMerged();
         })
-        .catch(function() { searchYtServers(q, idx + 1); });
+        .catch(function() { searchInvidious(q, idx + 1); });
 }
 
 function searchOnline() {
@@ -126,10 +125,10 @@ function searchOnline() {
     var sList = document.getElementById("sList");
     if (q.length === 0 || q.length === 1) { sList.innerHTML = ""; sResults = []; rawPool = []; return; }
 
-    msg("YouTube va bazalardan qidirilmoqda...");
+    msg("YouTube'dan qidirilmoqda...");
     sTimer = setTimeout(function() {
         rawPool = [];
-        searchYtServers(q, 0);
+        searchInvidious(q, 0);
 
         var old = document.getElementById("dzScript");
         if (old) old.remove();
@@ -178,9 +177,7 @@ function addText() {
     var inp = document.getElementById("inp"), v = inp.value.trim();
     if (!v) return msg("Nom yozing!");
     if (sResults.length !== 0) return addFound(0);
-    saveItem(v, null, null, null);
-    inp.value = "";
-    msg("Saqlandi ✨");
+    saveItem(v, null, null, null); inp.value = ""; msg("Saqlandi ✨");
 }
 
 function render() {
@@ -222,8 +219,7 @@ function load(auto) {
         if (auto) { ytPlayer.loadVideoById(t.ytId); playing = true; }
         else { ytPlayer.cueVideoById(t.ytId); playing = false; }
     } else if (t.url) {
-        activeType = "audio";
-        aud.src = t.url;
+        activeType = "audio"; aud.src = t.url;
         if (auto) aud.play().then(function() { playing = true; render(); }).catch(function() { playing = false; render(); });
         else playing = false;
     } else { activeType = "none"; playing = auto; }
@@ -247,3 +243,77 @@ function prev() {
 function shuffle() {
     if (tracks.length === 0 || tracks.length === 1) return;
     for (var i = tracks.length - 1; i !== 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = tracks[i]; tracks[i] = tracks[j]; tracks[j] = tmp;
+        if (cur === i) cur = j; else if (cur === j) cur = i;
+    }
+    msg("Aralashtirildi"); render();
+}
+
+function setMode(m) {
+    mode = m;
+    for (var i = 0; i !== 3; i++) document.getElementById("m" + i).classList.toggle("active", i === m);
+}
+
+function togglePlay() {
+    if (!tracks.length || cur === -1) return;
+    if (playing) { stopAll(); playing = false; }
+    else {
+        if (activeType === "yt" && ytReady) ytPlayer.playVideo();
+        else if (activeType === "audio") aud.play();
+        playing = true;
+    }
+    render();
+}
+
+function fmt(s) {
+    return isNaN(s) ? "0:00" : Math.floor(s / 60) + ":" + (Math.floor(s % 60) < 10 ? "0" : "") + Math.floor(s % 60);
+}
+
+function seekToPercent(p) {
+    if (activeType === "audio" && aud.duration) aud.currentTime = p * aud.duration;
+    if (activeType === "yt" && ytReady && ytPlayer.getDuration) ytPlayer.seekTo(p * ytPlayer.getDuration(), true);
+}
+
+function seek(e) {
+    var box = document.getElementById("pBox");
+    seekToPercent((e.clientX - box.getBoundingClientRect().left) / box.offsetWidth);
+}
+
+function qorToggle() {
+    snowOn = !snowOn;
+    document.getElementById("snow").classList.toggle("hidden", !snowOn);
+    var b = document.getElementById("snowBtn");
+    b.classList.toggle("active", snowOn);
+    b.textContent = snowOn ? "❄️ Qor: Yoniq" : "❄️ Qor: O'chiq";
+}
+
+setInterval(function() {
+    if (activeType === "audio" && aud.duration) {
+        document.getElementById("pBar").style.width = ((aud.currentTime / aud.duration) * 100) + "%";
+        document.getElementById("tCur").textContent = fmt(aud.currentTime);
+        document.getElementById("tDur").textContent = fmt(aud.duration);
+    } else if (activeType === "yt" && ytReady && ytPlayer && ytPlayer.getCurrentTime) {
+        var d = ytPlayer.getDuration(), c = ytPlayer.getCurrentTime();
+        if (d) {
+            document.getElementById("pBar").style.width = ((c / d) * 100) + "%";
+            document.getElementById("tCur").textContent = fmt(c);
+            document.getElementById("tDur").textContent = fmt(d);
+        }
+    }
+}, 500);
+
+aud.onended = next;
+
+for (var i = 0; i !== 35; i++) {
+    var f = document.createElement("div");
+    f.className = "snowflake";
+    f.textContent = ["❄", "❅", "❆", "•"][i % 4];
+    f.style.left = Math.random() * 100 + "vw";
+    f.style.fontSize = (Math.random() * 12 + 10) + "px";
+    f.style.opacity = "0.6";
+    f.style.animationDuration = (Math.random() * 6 + 6) + "s";
+    document.getElementById("snow").appendChild(f);
+}
+
+render();
