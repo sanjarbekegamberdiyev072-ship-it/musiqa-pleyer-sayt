@@ -7,73 +7,186 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="snow-container" id="snowContainer"></div>
-
-    <div class="background-blobs">
-        <div class="blob blob-1"></div>
-        <div class="blob blob-2"></div>
-        <div class="blob blob-3"></div>
-    </div>
+    <div class="snow-container" id="snow"></div>
+    <div class="background-blobs"><div class="blob blob-1"></div><div class="blob blob-2"></div></div>
 
     <main class="glass-player">
         <header class="player-header">
             <span class="badge">❄️ WINTER EDITION 2027</span>
-            <button class="snow-toggle-btn active" id="snowToggleBtn" onclick="qorBoshqarish()">❄️ Qor: Yoniq</button>
+            <button class="snow-toggle-btn active" id="snowBtn" onclick="qorToggle()">❄️ Qor: Yoniq</button>
         </header>
 
         <section class="now-playing-card">
-            <div class="album-art" id="albumArt">🎄</div>
+            <div class="album-art">🎄</div>
             <div class="track-info">
-                <p class="status-label" id="statusLabel">IJRO ETILMOQDA</p>
-                <h1 id="currentTrackTitle">Pleylist bo'sh</h1>
-                <p class="track-counter" id="trackCounter">0 / 0</p>
+                <p class="status-label">IJRO ETILMOQDA</p>
+                <h1 id="title">Pleylist bo'sh</h1>
+                <p class="track-counter" id="cnt">0 / 0</p>
             </div>
         </section>
 
         <div class="progress-wrapper">
-            <div class="progress-container" id="progressContainer" onclick="vaqtniOtkazish(event)">
-                <div class="progress-bar" id="progressBar"></div>
-            </div>
-            <div class="time-row">
-                <span id="currentTime">0:00</span>
-                <span id="totalDuration">0:00</span>
-            </div>
+            <div class="progress-container" id="pBox" onclick="seek(event)"><div class="progress-bar" id="pBar"></div></div>
+            <div class="time-row"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
         </div>
 
         <section class="controls">
-            <button class="btn icon-btn" onclick="oldingiTrek()" title="Oldingi">⏮</button>
-            <button class="btn play-btn" id="playPauseBtn" onclick="ijroHolati()">▶</button>
-            <button class="btn icon-btn" onclick="keyingiTrek()" title="Keyingi">⏭</button>
-            <button class="btn icon-btn" onclick="aralashtir()" title="Aralashtirish">🔀</button>
+            <button class="btn icon-btn" onclick="prev()">⏮</button>
+            <button class="btn play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+            <button class="btn icon-btn" onclick="next()">⏭</button>
+            <button class="btn icon-btn" onclick="shuffle()">🔀</button>
         </section>
 
         <section class="modes">
-            <button class="mode-btn active" id="mode-0" onclick="rejimOzgartir(0)">🔁 Doiraviy</button>
-            <button class="mode-btn" id="mode-1" onclick="rejimOzgartir(1)">🔂 Bitta trek</button>
-            <button class="mode-btn" id="mode-2" onclick="rejimOzgartir(2)">⏹ Takrorlamaslik</button>
+            <button class="mode-btn active" id="m0" onclick="setMode(0)">🔁 Doiraviy</button>
+            <button class="mode-btn" id="m1" onclick="setMode(1)">🔂 Bitta trek</button>
+            <button class="mode-btn" id="m2" onclick="setMode(2)">⏹ Takrorlamaslik</button>
         </section>
 
         <section class="add-track-box">
-            <input type="text" id="trackInput" placeholder="Qo'shiq qidirish yoki qo'shish..." oninput="qoshiqQidirish()" onkeypress="if(event.key==='Enter') trekQosh()">
-            <div class="mp3-upload-wrapper" title="Laptopdan MP3 yuklash">
+            <input type="text" id="inp" placeholder="Qo'shiq nomini yozing..." onkeypress="if(event.key==='Enter') addText()">
+            <div class="mp3-upload-wrapper">
                 <span>📁 MP3</span>
-                <input type="file" id="audioFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
+                <input type="file" id="fInp" accept="audio/*" multiple>
             </div>
-            <button class="btn add-btn" onclick="trekQosh()">+ Qo'shish</button>
+            <button class="btn add-btn" onclick="addText()">+ Qo'shish</button>
         </section>
 
-        <ul class="search-results" id="searchResults"></ul>
-
         <section class="playlist-section">
-            <div class="playlist-header">
-                <h2>❄️ Qishki Pleylist</h2>
-                <span id="toastMessage" class="toast">Tayyor</span>
-            </div>
-            <ul class="playlist-list" id="playlistList"></ul>
+            <div class="playlist-header"><h2>❄️ Qishki Pleylist</h2><span id="msg" class="toast">Tayyor</span></div>
+            <ul class="playlist-list" id="list"></ul>
         </section>
     </main>
 
-    <audio id="audioPlayer"></audio>
-    <script src="script.js"></script>
+    <audio id="aud"></audio>
+    <script>
+        var tracks = [], cur = -1, mode = 0, playing = false, snowOn = true;
+        var aud = document.getElementById("aud");
+        var msg = function(t) { document.getElementById("msg").textContent = t; };
+
+        document.getElementById("fInp").onchange = function(e) {
+            var files = e.target.files;
+            if (!files || !files.length) return;
+            for (var i = 0; i < files.length; i++) {
+                tracks.push({ name: files[i].name.replace(/\.[^/.]+$/, ""), url: URL.createObjectURL(files[i]) });
+            }
+            if (cur === -1) { cur = 0; load(true); } else render();
+            msg(files.length + " ta qo'shiq qo'shildi 🎵");
+            e.target.value = "";
+        };
+
+        function addText() {
+            var inp = document.getElementById("inp"), v = inp.value.trim();
+            if (!v) return msg("Nom yozing!");
+            tracks.push({ name: v, url: null });
+            inp.value = "";
+            if (cur === -1) { cur = 0; load(true); } else render();
+            msg("Qo'shildi ✨");
+        }
+
+        function render() {
+            var list = document.getElementById("list");
+            document.getElementById("playBtn").textContent = playing ? "⏸" : "▶";
+            if (!tracks.length || cur === -1) {
+                document.getElementById("title").textContent = "Pleylist bo'sh";
+                document.getElementById("cnt").textContent = "0 / 0";
+                list.innerHTML = "<li style='text-align:center;color:#94a3b8;padding:20px;'>📁 MP3 tugmasini bosib laptopdan qo'shiq tanlang 🎄</li>";
+                return;
+            }
+            document.getElementById("title").textContent = tracks[cur].name;
+            document.getElementById("cnt").textContent = (cur + 1) + " / " + tracks.length;
+            list.innerHTML = tracks.map(function(t, i) {
+                return "<li class='playlist-item" + (i === cur ? " active" : "") + "' onclick='pick(" + i + ")'>" +
+                       "<span>" + (i === cur ? "▶ " : "") + (i + 1) + ". " + t.name + (t.url ? " 🔊" : "") + "</span>" +
+                       "<button class='delete-btn' onclick='del(event," + i + ")'>✕</button></li>";
+            }).join("");
+        }
+
+        function pick(i) { cur = i; load(true); }
+        function del(e, i) {
+            e.stopPropagation();
+            var isCur = (i === cur);
+            tracks.splice(i, 1);
+            if (!tracks.length) { cur = -1; load(false); }
+            else {
+                if (i < cur) cur--; else if (i === cur && cur === tracks.length) cur = 0;
+                isCur ? load(playing) : render();
+            }
+            msg("O'chirildi");
+        }
+
+        function load(auto) {
+            if (!tracks.length || cur === -1) { aud.pause(); aud.src = ""; document.getElementById("pBar").style.width = "0%"; return render(); }
+            if (tracks[cur].url) {
+                aud.src = tracks[cur].url;
+                if (auto) aud.play().then(function() { playing = true; render(); }).catch(function() { playing = false; render(); });
+                else playing = false;
+            } else { aud.pause(); aud.src = ""; playing = auto; }
+            render();
+        }
+
+        function next() {
+            if (!tracks.length) return;
+            if (mode === 1) { aud.currentTime = 0; if (tracks[cur].url) aud.play(); return; }
+            if (mode === 2 && cur === tracks.length - 1) { playing = false; aud.pause(); return render(); }
+            cur = (cur + 1) % tracks.length; load(true);
+        }
+
+        function prev() {
+            if (!tracks.length) return;
+            if (mode === 1) { aud.currentTime = 0; if (tracks[cur].url) aud.play(); return; }
+            if (mode === 2 && cur === 0) return;
+            cur = (cur + tracks.length - 1) % tracks.length; load(true);
+        }
+
+        function shuffle() {
+            if (tracks.length < 2) return;
+            for (var i = tracks.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var tmp = tracks[i]; tracks[i] = tracks[j]; tracks[j] = tmp;
+                if (cur === i) cur = j; else if (cur === j) cur = i;
+            }
+            msg("Aralashtirildi"); render();
+        }
+
+        function setMode(m) {
+            mode = m;
+            for (var i = 0; i < 3; i++) document.getElementById("m" + i).classList.toggle("active", i === m);
+        }
+
+        function togglePlay() {
+            if (!tracks.length || cur === -1) return;
+            if (playing) { aud.pause(); playing = false; }
+            else { if (tracks[cur].url) aud.play(); playing = true; }
+            render();
+        }
+
+        function fmt(s) { return isNaN(s) ? "0:00" : Math.floor(s / 60) + ":" + (Math.floor(s % 60) < 10 ? "0" : "") + Math.floor(s % 60); }
+        function seek(e) { if (aud.duration) aud.currentTime = ((e.clientX - document.getElementById("pBox").getBoundingClientRect().left) / document.getElementById("pBox").offsetWidth) * aud.duration; }
+        function qorToggle() {
+            snowOn = !snowOn;
+            document.getElementById("snow").classList.toggle("hidden", !snowOn);
+            var b = document.getElementById("snowBtn");
+            b.classList.toggle("active", snowOn); b.textContent = snowOn ? "❄️ Qor: Yoniq" : "❄️ Qor: O'chiq";
+        }
+
+        aud.ontimeupdate = function() {
+            if (aud.duration) {
+                document.getElementById("pBar").style.width = ((aud.currentTime / aud.duration) * 100) + "%";
+                document.getElementById("tCur").textContent = fmt(aud.currentTime);
+                document.getElementById("tDur").textContent = fmt(aud.duration);
+            }
+        };
+        aud.onended = next;
+
+        for (var i = 0; i < 35; i++) {
+            var f = document.createElement("div"); f.className = "snowflake";
+            f.textContent = ["❄", "❅", "❆", "•"][i % 4];
+            f.style.left = Math.random() * 100 + "vw"; f.style.fontSize = (Math.random() * 12 + 10) + "px";
+            f.style.opacity = "0.6"; f.style.animationDuration = (Math.random() * 6 + 6) + "s";
+            document.getElementById("snow").appendChild(f);
+        }
+        render();
+    </script>
 </body>
 </html>
