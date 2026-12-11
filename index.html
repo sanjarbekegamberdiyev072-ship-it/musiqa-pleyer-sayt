@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musiqa Pleyer — Glassmorphism</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <main class="glass-player">
+        <header class="player-header">
+            <span class="badge">MUSIC PLAYER</span>
+            <span class="algo-tag">Fisher-Yates O(n)</span>
+        </header>
+
+        <section class="now-playing-card">
+            <div class="album-art" id="albumArt">🎵</div>
+            <div class="track-info">
+                <p class="status-label" id="statusLabel">IJRO ETILMOQDA</p>
+                <h1 id="currentTrackTitle">Pleylist bo'sh</h1>
+                <p class="track-counter" id="trackCounter">0 / 0</p>
+            </div>
+        </section>
+
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <section class="controls">
+            <button class="btn icon-btn" onclick="oldingiTrek()" title="Oldingi">⏮</button>
+            <button class="btn play-btn" id="playPauseBtn" onclick="ijroHolati()">▶</button>
+            <button class="btn icon-btn" onclick="keyingiTrek()" title="Keyingi">⏭</button>
+            <button class="btn icon-btn" onclick="aralashtir()" title="Aralashtirish (Shuffle)">🔀</button>
+        </section>
+
+        <section class="modes">
+            <button class="mode-btn active" id="mode-0" onclick="rejimOzgartir(0)">🔁 Doiraviy</button>
+            <button class="mode-btn" id="mode-1" onclick="rejimOzgartir(1)">🔂 Bitta trek</button>
+            <button class="mode-btn" id="mode-2" onclick="rejimOzgartir(2)">⏹ Takrorlamaslik</button>
+        </section>
+
+        <section class="add-track-box">
+            <input type="text" id="trackInput" placeholder="Qo'shiq nomini yozing..." onkeypress="if(event.key==='Enter') trekQosh()">
+            <button class="btn add-btn" onclick="trekQosh()">+ Qo'shish</button>
+        </section>
+
+        <section class="playlist-section">
+            <div class="playlist-header">
+                <h2>Pleylist</h2>
+                <span id="toastMessage" class="toast">Tayyor</span>
+            </div>
+            <ul class="playlist-list" id="playlistList"></ul>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
