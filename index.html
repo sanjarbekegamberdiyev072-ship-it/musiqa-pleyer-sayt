@@ -53,24 +53,20 @@
             <button class="mode-btn" id="mode-2" onclick="rejimOzgartir(2)">⏹ Takrorlamaslik</button>
         </section>
 
-        <!-- Qidiruv va qo'shish paneli -->
-        <section class="search-add-panel">
-            <div class="input-row">
-                <input type="text" id="trackInput" placeholder="Qo'shiq qidirish yoki qo'shish..." oninput="ekranniYangila()" onkeypress="if(event.key==='Enter') trekQosh()">
-                <button class="btn clear-input-btn" id="clearInputBtn" onclick="qidiruvniTozalash()" title="Tozalash" style="display:none;">✕</button>
+        <section class="add-track-box">
+            <input type="text" id="trackInput" placeholder="Qo'shiq qidirish yoki qo'shish..." oninput="qoshiqQidirish()" onkeypress="if(event.key==='Enter') trekQosh()">
+            <div class="mp3-upload-wrapper" title="Laptopdan MP3 yuklash">
+                <span>📁 MP3</span>
+                <input type="file" id="audioFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
             </div>
-            <div class="action-buttons-row">
-                <label for="audioFileInput" class="btn file-btn" title="Laptopdan MP3 yuklash">📁 MP3</label>
-                <input type="file" id="audioFileInput" accept="audio/*" multiple onchange="mp3Yuklash(event)" hidden>
-                <button class="btn add-btn" onclick="trekQosh()">+ Qo'shish</button>
-                <button class="btn yt-btn" onclick="tashqiQidiruv('youtube')" title="YouTube'dan qidirish">▶ YouTube</button>
-                <button class="btn ym-btn" onclick="tashqiQidiruv('yandex')" title="Yandex Music'dan qidirish">🎵 Yandex</button>
-            </div>
+            <button class="btn add-btn" onclick="trekQosh()">+ Qo'shish</button>
         </section>
+
+        <ul class="search-results" id="searchResults"></ul>
 
         <section class="playlist-section">
             <div class="playlist-header">
-                <h2 id="playlistHeading">❄️ Qishki Pleylist</h2>
+                <h2>❄️ Qishki Pleylist</h2>
                 <span id="toastMessage" class="toast">Tayyor</span>
             </div>
             <ul class="playlist-list" id="playlistList"></ul>
