@@ -3,11 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Musiqa Pleyer — Winter & New Year Edition ❄️</title>
+    <title>Musiqa Pleyer — Winter Edition ❄️</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Qor yog'ishi uchun konteyner -->
     <div class="snow-container" id="snowContainer"></div>
 
     <div class="background-blobs">
@@ -19,10 +18,7 @@
     <main class="glass-player">
         <header class="player-header">
             <span class="badge">❄️ WINTER EDITION 2027</span>
-            <div class="header-actions">
-                <button class="snow-toggle-btn active" id="snowToggleBtn" onclick="qorBoshqarish()" title="Qorni yoqish/o'chirish">❄️ Qor: Yoniq</button>
-                <span class="algo-tag">O(n)</span>
-            </div>
+            <button class="snow-toggle-btn active" id="snowToggleBtn" onclick="qorBoshqarish()" title="Qorni yoqish/o'chirish">❄️ Qor: Yoniq</button>
         </header>
 
         <section class="now-playing-card">
@@ -34,8 +30,15 @@
             </div>
         </section>
 
-        <div class="progress-container">
-            <div class="progress-bar" id="progressBar"></div>
+        <!-- Vaqt va progress-bar (bosib oldinga/orqaga o'tkazish mumkin) -->
+        <div class="progress-wrapper">
+            <div class="progress-container" id="progressContainer" onclick="vaqtniOtkazish(event)">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="time-row">
+                <span id="currentTime">0:00</span>
+                <span id="totalDuration">0:00</span>
+            </div>
         </div>
 
         <section class="controls">
@@ -51,8 +54,11 @@
             <button class="mode-btn" id="mode-2" onclick="rejimOzgartir(2)">⏹ Takrorlamaslik</button>
         </section>
 
+        <!-- Qo'shiq nomi yozish va MP3 fayl yuklash -->
         <section class="add-track-box">
-            <input type="text" id="trackInput" placeholder="Yangi yil qo'shig'ini yozing..." onkeypress="if(event.key==='Enter') trekQosh()">
+            <input type="text" id="trackInput" placeholder="Qo'shiq nomini yozing..." onkeypress="if(event.key==='Enter') trekQosh()">
+            <label for="audioFileInput" class="btn file-btn" title="Kompyuterdan MP3 yuklash">📁 MP3</label>
+            <input type="file" id="audioFileInput" accept="audio/*" multiple onchange="mp3Yuklash(event)" hidden>
             <button class="btn add-btn" onclick="trekQosh()">+ Qo'shish</button>
         </section>
 
@@ -65,6 +71,8 @@
         </section>
     </main>
 
+    <!-- Haqiqiy ovoz chiqaruvchi audio pleyer -->
+    <audio id="audioPlayer"></audio>
     <script src="script.js"></script>
 </body>
 </html>
