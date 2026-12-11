@@ -1,12 +1,51 @@
 let treklar = [
-    "Hans Zimmer - Time",
-    "Ludovico Einaudi - Experience",
-    "Daft Punk - Midnight City"
+    "Frank Sinatra - Let It Snow! ❄️",
+    "Wham! - Last Christmas 🎄",
+    "Mariah Carey - All I Want for Christmas ✨",
+    "Hans Zimmer - Time"
 ];
 let joriy = 0;
 let rejim = 0; // 0: Doiraviy, 1: Bitta trek, 2: Takrorlamaslik
 let ijroEtilmoqda = true;
 let progress = 0;
+let qorYoniq = true;
+
+function qorYogdir() {
+    const container = document.getElementById("snowContainer");
+    const belgilar = ["❄", "❅", "❆", "•"];
+    const soni = 38;
+
+    for (let i = 0; i < soni; i++) {
+        const flake = document.createElement("div");
+        flake.className = "snowflake";
+        flake.textContent = belgilar[Math.floor(Math.random() * belgilar.length)];
+        flake.style.left = Math.random() * 100 + "vw";
+        flake.style.fontSize = (Math.random() * 12 + 10) + "px";
+        flake.style.opacity = (Math.random() * 0.6 + 0.3).toFixed(2);
+        flake.style.animationDuration = (Math.random() * 6 + 6) + "s";
+        flake.style.animationDelay = (Math.random() * 5) + "s";
+        container.appendChild(flake);
+    }
+}
+
+// Qorni yoqish va o'chirish tugmasi funksiyasi
+function qorBoshqarish() {
+    qorYoniq = !qorYoniq;
+    const container = document.getElementById("snowContainer");
+    const btn = document.getElementById("snowToggleBtn");
+
+    if (qorYoniq) {
+        container.classList.remove("hidden");
+        btn.classList.add("active");
+        btn.textContent = "❄️ Qor: Yoniq";
+        xabarKorsat("Qor yoqildi ❄️");
+    } else {
+        container.classList.add("hidden");
+        btn.classList.remove("active");
+        btn.textContent = "❄️ Qor: O'chiq";
+        xabarKorsat("Qor o'chirildi");
+    }
+}
 
 function xabarKorsat(matn) {
     document.getElementById("toastMessage").textContent = matn;
@@ -23,7 +62,7 @@ function ekranniYangila() {
     if (treklar.length === 0 || joriy === -1) {
         titleEl.textContent = "Pleylist bo'sh";
         counterEl.textContent = "0 / 0";
-        listEl.innerHTML = "<li style='text-align:center; color:#71717a; padding:20px;'>Trek qo'shing</li>";
+        listEl.innerHTML = "<li style='text-align:center; color:#94a3b8; padding:20px;'>Yangi yil qo'shig'ini qo'shing 🎄</li>";
         return;
     }
 
@@ -38,7 +77,7 @@ function ekranniYangila() {
             joriy = idx;
             progress = 0;
             ijroEtilmoqda = true;
-            xabarKorsat("Tanlandi");
+            xabarKorsat("Tanlandi ❄️");
             ekranniYangila();
         };
 
@@ -69,7 +108,7 @@ function trekQosh() {
     treklar.push(nom);
     if (joriy === -1) joriy = 0;
     input.value = "";
-    xabarKorsat("Qo'shildi");
+    xabarKorsat("Qo'shildi ✨");
     ekranniYangila();
 }
 
@@ -122,7 +161,6 @@ function oldingiTrek() {
     ekranniYangila();
 }
 
-// Fisher-Yates O(n) aralashtirish algoritmi
 function aralashtir() {
     if (treklar.length < 2) {
         xabarKorsat("Kamida 2 ta trek kerak");
@@ -134,7 +172,7 @@ function aralashtir() {
         if (joriy === i) joriy = j;
         else if (joriy === j) joriy = i;
     }
-    xabarKorsat("Aralashtirildi (O(n))");
+    xabarKorsat("Aralashtirildi ❄️");
     ekranniYangila();
 }
 
@@ -164,4 +202,5 @@ setInterval(() => {
     }
 }, 150);
 
+qorYogdir();
 ekranniYangila();
