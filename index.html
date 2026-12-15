@@ -232,12 +232,21 @@
       gap: 16px;
     }
 
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    .search-group {
+      flex: 1;
+      min-width: 280px;
+      max-width: 580px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
     .search-box {
       flex: 1;
-      min-width: 240px;
-      max-width: 460px;
+      min-width: 210px;
       display: flex;
       align-items: center;
       background: rgba(6, 11, 22, 0.55);
@@ -456,7 +465,7 @@
       background: rgba(6, 11, 22, 0.65);
       border: 1px solid var(--border-ice);
       color: var(--text-primary);
-      padding: 6px 12px;
+      padding: 7px 12px;
       border-radius: var(--radius-sm);
       font-size: 12.5px;
       outline: none;
@@ -548,7 +557,6 @@
       resize: none;
     }
 
-    /* Draggable Bottom / Floating Player Dock */
     .player-dock {
       height: 86px;
       margin: 12px 14px 14px 14px;
@@ -789,10 +797,17 @@
 
     <main class="main-workspace">
       <header class="topbar">
-        <div class="search-box">
-          <span class="search-icon">⌕</span>
-          <input type="text" id="globalSearchInput" placeholder="Qo‘shiq yoki ijrochi nomi bilan qidiring..." />
-          <button type="button" class="online-search-btn" id="onlineSearchBtn">Onlayn</button>
+        <div class="search-group">
+          <div class="search-box">
+            <span class="search-icon">⌕</span>
+            <input type="text" id="globalSearchInput" placeholder="Qo‘shiq yoki ijrochi nomi bilan qidiring..." />
+            <button type="button" class="online-search-btn" id="onlineSearchBtn">Onlayn</button>
+          </div>
+          <select id="searchRegionFilter" class="glass-select" title="Qidiruv filtri">
+            <option value="all">Filtr: Barchasi</option>
+            <option value="uz">Filtr: O‘zbekcha / UZ</option>
+            <option value="library">Filtr: Faqat pleylistim</option>
+          </select>
         </div>
 
         <div class="topbar-controls">
@@ -859,7 +874,7 @@
         <div class="playlist-header">
           <div>
             <h3 id="playlistViewTitle">Barcha qo‘shiqlar</h3>
-            <small class="hint-text">Sudrab tartiblang (Drag & Drop) • Pleyerni ekran bo‘ylab sudrab ko‘chirish mumkin</small>
+            <small class="hint-text">Sudrab tartiblang • Pleyerni ekran bo‘ylab sudrab ko‘chirish mumkin</small>
           </div>
           <select id="sortSelect" class="glass-select">
             <option value="custom">Tartib: Maxsus</option>
@@ -1026,6 +1041,7 @@
     let vizMode = 'bars';
     let currentFilter = 'all';
     let searchQuery = '';
+    let searchRegion = 'all';
     let sortMode = 'custom';
     let snowOn = true;
     let draggedTrackId = null;
@@ -1050,6 +1066,19 @@
     let audioCtx = null, analyser = null, dataArray = null;
     let bassFilter = null, midFilter = null, trebleFilter = null;
     let audioGraphReady = false, audioGraphCorsBlocked = false;
+
+    const UZ_HINTS = [
+      'o‘zbek', 'uzbek', 'toshkent', 'samarqand', 'buxoro', 'farg‘ona', 'fargona',
+      'andijon', 'namangan', 'xiva', 'xorazm', 'navoiy', 'qashqadaryo', 'surxondaryo',
+      'sevgilim', 'yomg‘ir', 'yomgir', 'tong', 'yorim', 'ko‘ngil', 'kongil', 'dil',
+      'qalb', 'sog‘indim', 'sogindim', 'ona', 'vatan', 'bahor', 'kuz', 'qish', 'yoz'
+    ];
+
+    function isLikelyUzbekTrack(item) {
+      const text = `${item.title || ''} ${item.artist || ''}`.toLowerCase();
+      if (/[oOgG][‘'`ʻ’]|sh|ch|ng|[а-яёўқғҳ]/i.test(text)) return true;
+      return UZ_HINTS.some(hint => text.includes(hint));
+    }
 
     function initStorageDB() {
       if (!('indexedDB' in window)) {
@@ -1256,6 +1285,9 @@
         const pl = customPlaylists.find(p => p.id === currentFilter);
         if (pl) list = pl.trackIds.map(id => tracks.find(t => t.id === id)).filter(Boolean);
       }
+      if (searchRegion === 'uz') {
+        list = list.filter(isLikelyUzbekTrack);
+      }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         list = list.filter(t => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q));
@@ -1276,7 +1308,7 @@
       const box = document.getElementById('playlistContainer');
 
       if (!list.length) {
-        box.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px;">Qo‘shiq topilmadi. MP3 yuklang yoki qidiring.</div>`;
+        box.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px;">Qo‘shiq topilmadi. Filtrni o‘zgartiring, MP3 yuklang yoki qidiring.</div>`;
         return;
       }
 
@@ -1409,20 +1441,31 @@
 
     function paintSearchGrid() {
       const seen = new Set();
-      searchItems = searchPool.filter(item => {
+      let filtered = searchPool.filter(item => {
         const key = `${item.title.toLowerCase()}|${item.artist.toLowerCase()}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
-      }).slice(0, 18);
+      });
 
+      if (searchRegion === 'uz') {
+        filtered = filtered.filter(isLikelyUzbekTrack);
+      }
+
+      searchItems = filtered.slice(0, 18);
       const panel = document.getElementById('onlineResultsPanel');
       const grid = document.getElementById('onlineResultsGrid');
       const titleEl = document.getElementById('onlineResultsTitle');
-      if (!searchItems.length) return;
 
-      titleEl.textContent = `🌐 ${searchItems.length} ta natija (API 30s preview; to‘liq versiya uchun MP3/YouTube ishlating)`;
+      const label = searchRegion === 'uz' ? 'O‘zbekcha / UZ filtr' : 'Xalqaro API (30s preview)';
+      titleEl.textContent = `🌐 ${searchItems.length} ta natija (${label})`;
       panel.classList.remove('hidden');
+
+      if (!searchItems.length) {
+        grid.innerHTML = `<div style="padding:10px;color:var(--text-secondary);font-size:12px;">Tanlangan filtr bo‘yicha natija topilmadi. "Barchasi" filtrini tanlab ko‘ring yoki YouTube’da qidiring.</div>`;
+        return;
+      }
+
       grid.innerHTML = searchItems.map((it, idx) => `
         <div class="online-item">
           <img src="${it.cover}" alt="" />
@@ -1450,16 +1493,19 @@
       const q = document.getElementById('globalSearchInput').value.trim();
       searchQuery = q;
       renderPlaylist();
-      if (q.length < 2) {
+
+      if (searchRegion === 'library' || q.length < 2) {
         document.getElementById('onlineResultsPanel').classList.add('hidden');
         return;
       }
+
+      const queryForApi = searchRegion === 'uz' ? `${q} uzbek` : q;
       const token = ++searchToken;
       searchTimer = setTimeout(() => {
         if (token !== searchToken) return;
         searchPool = [];
 
-        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=25`)
+        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(queryForApi)}&media=music&limit=25`)
           .then(r => r.json())
           .then(d => {
             if (token !== searchToken || !d.results) return;
@@ -1482,10 +1528,15 @@
         if (old) old.remove();
         const sc = document.createElement('script');
         sc.id = 'dzJsonp';
-        sc.src = `https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=25&output=jsonp&callback=handleDeezerSearch`;
+        sc.src = `https://api.deezer.com/search?q=${encodeURIComponent(queryForApi)}&limit=25&output=jsonp&callback=handleDeezerSearch`;
         document.body.appendChild(sc);
       }, 300);
     }
+
+    document.getElementById('searchRegionFilter').onchange = function () {
+      searchRegion = this.value;
+      runSearch();
+    };
 
     const dock = document.getElementById('playerDock');
     let isDraggingDock = false, dockOffsetX = 0, dockOffsetY = 0;
