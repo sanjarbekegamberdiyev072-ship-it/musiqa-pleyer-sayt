@@ -21,6 +21,7 @@
       --accent-ice: #7dd3fc;
       --accent-gold: #f5c97b;
       --ambient-color: rgba(56, 189, 248, 0.25);
+      --ambient-scale: 1;
       --radius-lg: 18px;
       --radius-md: 12px;
       --radius-sm: 8px;
@@ -51,8 +52,8 @@
       inset: -16px;
       background-image: url('./4641.jpg');
       background-size: cover;
-      background-position: center;
-      filter: brightness(0.46) contrast(1.08) saturate(0.95);
+      background-position: center 35%;
+      filter: brightness(0.45) contrast(1.06) saturate(0.95);
       transition: background-image 0.5s ease;
     }
 
@@ -60,14 +61,15 @@
       position: absolute;
       inset: 0;
       background: radial-gradient(circle at 28% 25%, var(--ambient-color), transparent 60%),
-                  radial-gradient(circle at 80% 75%, rgba(245, 201, 123, 0.08), transparent 50%);
-      transition: background 1s ease;
+                  radial-gradient(circle at 80% 75%, rgba(245, 201, 123, 0.09), transparent 52%);
+      transform: scale(var(--ambient-scale));
+      transition: background 1s ease, transform 0.25s ease;
     }
 
     .bg-vignette {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(6, 11, 22, 0.45) 0%, rgba(6, 11, 22, 0.84) 100%);
+      background: linear-gradient(180deg, rgba(6, 11, 22, 0.45) 0%, rgba(6, 11, 22, 0.85) 100%);
     }
 
     #snowCanvas {
@@ -80,7 +82,7 @@
     .app-shell {
       flex: 1;
       display: grid;
-      grid-template-columns: 260px 1fr auto;
+      grid-template-columns: 268px 1fr auto;
       gap: 14px;
       padding: 14px 14px 0 14px;
       overflow: hidden;
@@ -99,7 +101,7 @@
       padding: 20px 16px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
     .brand {
@@ -148,17 +150,37 @@
 
     .icon-mini-btn:hover { background: var(--accent-ice); color: #060b16; }
 
+    .playlist-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .playlist-nav-item .nav-btn { flex: 1; min-width: 0; }
+
+    .pl-mini-act {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 5px;
+      border-radius: 5px;
+      font-size: 11.5px;
+    }
+
+    .pl-mini-act:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); }
+
     .nav-btn {
       width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: var(--radius-sm);
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-secondary);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       transition: 0.2s;
@@ -182,15 +204,15 @@
       color: var(--text-secondary);
     }
 
-    .custom-playlists { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
+    .custom-playlists { display: flex; flex-direction: column; gap: 4px; max-height: 155px; overflow-y: auto; }
 
-    .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+    .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 
     .upload-card {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: var(--radius-md);
       background: linear-gradient(135deg, rgba(125, 211, 252, 0.14), rgba(167, 139, 250, 0.08));
       border: 1px dashed rgba(125, 211, 252, 0.4);
@@ -213,14 +235,16 @@
     .upload-card strong { display: block; font-size: 13px; }
     .upload-card small { font-size: 11px; color: var(--text-secondary); }
 
+    .footer-row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
     .url-add-btn {
       width: 100%;
-      padding: 9px;
+      padding: 8px 10px;
       border-radius: var(--radius-sm);
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border-ice);
       color: var(--text-secondary);
-      font-size: 12.5px;
+      font-size: 12px;
       cursor: pointer;
     }
 
@@ -233,12 +257,12 @@
       gap: 16px;
     }
 
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 
     .search-group {
       flex: 1;
-      min-width: 280px;
-      max-width: 580px;
+      min-width: 260px;
+      max-width: 540px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -247,7 +271,7 @@
 
     .search-box {
       flex: 1;
-      min-width: 210px;
+      min-width: 195px;
       display: flex;
       align-items: center;
       background: rgba(6, 11, 22, 0.55);
@@ -282,21 +306,21 @@
 
     .online-search-btn:hover { background: var(--accent-ice); color: #060b16; }
 
-    .topbar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .topbar-controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 
     .pill-btn, .icon-btn {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border-ice);
       color: var(--text-secondary);
-      padding: 7px 13px;
+      padding: 6px 11px;
       border-radius: 99px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
       transition: 0.2s;
     }
 
-    .icon-btn { padding: 7px 10px; }
+    .icon-btn { padding: 6px 10px; }
     .pill-btn:hover, .icon-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--text-primary); }
     .pill-btn.active {
       background: rgba(125, 211, 252, 0.16);
@@ -466,9 +490,9 @@
       background: rgba(6, 11, 22, 0.65);
       border: 1px solid var(--border-ice);
       color: var(--text-primary);
-      padding: 7px 12px;
+      padding: 6px 11px;
       border-radius: var(--radius-sm);
-      font-size: 12.5px;
+      font-size: 12px;
       outline: none;
     }
 
@@ -565,11 +589,11 @@
       backdrop-filter: blur(24px);
       border: 1px solid var(--border-bright);
       border-radius: var(--radius-lg);
-      padding: 0 22px;
+      padding: 0 20px;
       display: grid;
-      grid-template-columns: 260px 1fr auto;
+      grid-template-columns: 240px 1fr auto;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
       cursor: grab;
       z-index: 40;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
@@ -587,7 +611,7 @@
       left: 50%;
       top: 50%;
       transform: translate(-50%, -50%);
-      width: min(780px, 94vw);
+      width: min(820px, 95vw);
     }
 
     .dock-track-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -597,7 +621,7 @@
     .dock-text span { font-size: 12px; color: var(--text-secondary); }
 
     .dock-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .transport-buttons { display: flex; align-items: center; gap: 16px; }
+    .transport-buttons { display: flex; align-items: center; gap: 14px; }
 
     .ctrl-btn {
       background: transparent;
@@ -610,6 +634,19 @@
     }
     .ctrl-btn:hover { color: var(--text-primary); transform: scale(1.1); }
     .ctrl-btn.active { color: var(--accent-ice); }
+
+    .speed-chip-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-ice);
+      color: var(--accent-gold);
+      padding: 4px 9px;
+      border-radius: 99px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .speed-chip-btn:hover { border-color: var(--accent-gold); background: rgba(245, 201, 123, 0.14); }
 
     .expand-pill-btn {
       background: rgba(125, 211, 252, 0.16);
@@ -675,9 +712,9 @@
 
     .progress-bar-wrap:hover .progress-thumb { opacity: 1; }
 
-    .dock-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .dock-right { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
     input[type="range"] { accent-color: var(--accent-ice); cursor: pointer; }
-    .dock-right input[type="range"] { width: 92px; }
+    .dock-right input[type="range"] { width: 88px; }
     .vol-percent { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-secondary); min-width: 34px; }
 
     .modal-backdrop {
@@ -696,13 +733,13 @@
       border-radius: var(--radius-lg);
       padding: 24px;
       width: 90%;
-      max-width: 420px;
+      max-width: 430px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    .modal-card p { font-size: 13px; color: var(--text-secondary); }
+    .modal-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
     .modal-card input {
       background: rgba(6, 11, 22, 0.7);
       border: 1px solid var(--border-ice);
@@ -711,6 +748,18 @@
       color: var(--text-primary);
       font-size: 13px;
       outline: none;
+    }
+
+    .shortcut-list { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+    .shortcut-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(165, 210, 255, 0.1); }
+    .kbd-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      background: rgba(125, 211, 252, 0.15);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      color: var(--accent-ice);
+      padding: 2px 8px;
+      border-radius: 6px;
     }
 
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
@@ -734,7 +783,7 @@
       body { height: auto; overflow-y: auto; }
       .app-shell { grid-template-columns: 1fr; overflow: visible; }
       .player-dock { grid-template-columns: 1fr; height: auto; padding: 14px; gap: 12px; }
-      .dock-right { justify-content: center; }
+      .dock-right { justify-content: center; flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -793,6 +842,11 @@
           <input type="file" id="mp3Input" accept="audio/*" multiple hidden />
         </label>
         <button type="button" class="url-add-btn" id="openUrlModalBtn">+ Audio havola / YouTube</button>
+        <div class="footer-row-btns">
+          <button type="button" class="url-add-btn" id="exportDataBtn" title="Sozlamalar va pleylistlarni saqlash">⬇ JSON Eksport</button>
+          <label class="url-add-btn" for="importJsonInput" title="JSON fayldan yuklash" style="text-align:center;">⬆ JSON Import</label>
+          <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+        </div>
       </div>
     </aside>
 
@@ -813,7 +867,7 @@
 
         <div class="topbar-controls">
           <button type="button" class="pill-btn active" id="bgCycleBtn" title="Qishki fonni almashtirish">🖼 Fon: <span id="bgLabel">Shimol yog‘dusi</span></button>
-          <button type="button" class="pill-btn active" id="snowToggleBtn">❄ Qor: <span id="snowStatus">Yoniq</span></button>
+          <button type="button" class="pill-btn active" id="snowToggleBtn" title="Qor rejimini almashtirish">❄ Qor: <span id="snowStatus">Sokin</span></button>
           <button type="button" class="pill-btn" id="eqToggleBtn">🎛 EQ</button>
           <button type="button" class="pill-btn" id="lyricsToggleBtn">📝 Matn</button>
           <div class="timer-wrapper">
@@ -826,6 +880,7 @@
               <button type="button" data-minutes="60">60 daqiqa</button>
             </div>
           </div>
+          <button type="button" class="icon-btn" id="shortcutsBtn" title="Klaviatura yorliqlari">?</button>
           <button type="button" class="icon-btn" id="sceneryModeBtn" title="Manzara / Mini rejim">🏔</button>
           <button type="button" class="icon-btn" id="fullscreenBtn" title="To‘liq ekran">⛶</button>
         </div>
@@ -853,7 +908,8 @@
             <p id="trackArtist">Aetheris Ensemble</p>
             <div class="track-quick-actions">
               <button type="button" class="action-chip" id="favCurrentBtn">♡ Sevimli</button>
-              <a class="action-chip" id="youtubeLinkBtn" href="https://www.youtube.com/results?search_query=Winter+Midnight+Symphony" target="_blank" rel="noopener">▶ YouTube’da ochish</a>
+              <a class="action-chip" id="youtubeLinkBtn" href="https://www.youtube.com/results?search_query=Winter+Midnight+Symphony" target="_blank" rel="noopener">▶ YouTube</a>
+              <a class="action-chip" id="yandexLinkBtn" href="https://music.yandex.ru/search?text=Winter+Midnight+Symphony" target="_blank" rel="noopener">🎧 Yandex Music</a>
             </div>
           </div>
         </div>
@@ -955,6 +1011,7 @@
         <button type="button" class="play-pause-btn" id="playPauseBtn" title="Ijro / Pauza">▶</button>
         <button type="button" class="ctrl-btn" id="nextBtn" title="Keyingi">⏭</button>
         <button type="button" class="ctrl-btn" id="repeatBtn" title="Takrorlash">🔁</button>
+        <button type="button" class="speed-chip-btn" id="speedBtn" title="Ijro tezligi">1.0x</button>
       </div>
       <div class="progress-row">
         <span class="time-code" id="currentTime">0:00</span>
@@ -989,19 +1046,33 @@
     </div>
   </div>
 
+  <div class="modal-backdrop hidden" id="shortcutsModal">
+    <div class="modal-card">
+      <h3>⌨ Klaviatura yorliqlari</h3>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><span>Ijro / Pauza</span><span class="kbd-pill">Space</span></div>
+        <div class="shortcut-row"><span>Keyingi / Oldingi trek</span><span class="kbd-pill">→ / ←</span></div>
+        <div class="shortcut-row"><span>Ovozni o‘chirish / yoqish</span><span class="kbd-pill">M</span></div>
+        <div class="shortcut-row"><span>Pleyerni joyiga qaytarish</span><span class="kbd-pill">R</span></div>
+        <div class="shortcut-row"><span>Manzara rejimidan chiqish</span><span class="kbd-pill">Esc</span></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="primary-btn" id="closeShortcutsModal">Tushunarli</button>
+      </div>
+    </div>
+  </div>
+
   <audio id="audioElement"></audio>
 
   <script>
     const WINTER_BACKGROUNDS = [
-      {
-        name: 'Shimol yog‘dusi',
-        url: './4641.jpg'
-      },
-      {
-        name: 'Qorli tog‘ va shafaq',
-        url: './4642.jpg'
-      }
+      { name: 'Shimol yog‘dusi', url: './4641.jpg' },
+      { name: 'Qorli tog‘ va shafaq', url: './4642.jpg' }
     ];
+
+    const SNOW_MODES = ['calm', 'storm', 'off'];
+    const SNOW_LABELS = { calm: 'Sokin', storm: 'Bo‘ron', off: 'O‘chiq' };
+    const SPEEDS = [0.75, 1.0, 1.25, 1.5];
 
     const DEFAULT_TRACKS = [
       {
@@ -1060,7 +1131,10 @@
     let searchQuery = '';
     let searchRegion = 'all';
     let sortMode = 'custom';
-    let snowOn = true;
+    let snowMode = localStorage.getItem('aetheris_snow_mode') || 'calm';
+    if (!SNOW_MODES.includes(snowMode)) snowMode = 'calm';
+    let speedIndex = Number(localStorage.getItem('aetheris_speed_idx') || '1');
+    if (speedIndex < 0 || speedIndex >= SPEEDS.length) speedIndex = 1;
     let bgIndex = Number(localStorage.getItem('aetheris_bg_idx') || '0');
     let draggedTrackId = null;
     let sleepTimerId = null;
@@ -1095,6 +1169,18 @@
     }
 
     document.getElementById('bgCycleBtn').onclick = () => applyBackground(bgIndex + 1);
+
+    function applySpeed() {
+      const rate = SPEEDS[speedIndex];
+      aud.playbackRate = rate;
+      document.getElementById('speedBtn').textContent = `${rate.toFixed(2).replace(/\.00$/, '.0')}x`;
+      localStorage.setItem('aetheris_speed_idx', String(speedIndex));
+    }
+
+    document.getElementById('speedBtn').onclick = () => {
+      speedIndex = (speedIndex + 1) % SPEEDS.length;
+      applySpeed();
+    };
 
     const UZ_HINTS = [
       'o‘zbek', 'uzbek', 'toshkent', 'samarqand', 'buxoro', 'farg‘ona', 'fargona',
@@ -1226,6 +1312,9 @@
         customStatus || (playing ? 'IJRO ETILMOQDA' : 'TAYYOR');
       document.getElementById('liveDot').classList.toggle('active', playing);
       document.getElementById('albumArtWrap').classList.toggle('playing', playing);
+      if (!playing) {
+        document.documentElement.style.setProperty('--ambient-scale', '1');
+      }
     }
 
     function loadTrack(index, autoPlay = false) {
@@ -1237,15 +1326,19 @@
       aud.pause();
       aud.src = tr.url || '';
       aud.load();
+      applySpeed();
+
       document.getElementById('trackTitle').textContent = tr.title;
       document.getElementById('trackArtist').textContent = tr.artist;
       document.getElementById('dockTitle').textContent = tr.title;
       document.getElementById('dockArtist').textContent = tr.artist;
-      document.getElementById('albumArt').src = tr.cover || DEFAULT_TRACKS[0].cover;
-      document.getElementById('dockArt').src = tr.cover || DEFAULT_TRACKS[0].cover;
+      document.getElementById('albumArt').src = tr.cover || './4641.jpg';
+      document.getElementById('dockArt').src = tr.cover || './4641.jpg';
       document.documentElement.style.setProperty('--ambient-color', tr.accent || 'rgba(125, 211, 252, 0.25)');
-      document.getElementById('youtubeLinkBtn').href =
-        `https://www.youtube.com/results?search_query=${encodeURIComponent(tr.title + ' ' + tr.artist)}`;
+
+      const qEnc = encodeURIComponent(`${tr.title} ${tr.artist}`);
+      document.getElementById('youtubeLinkBtn').href = `https://www.youtube.com/results?search_query=${qEnc}`;
+      document.getElementById('yandexLinkBtn').href = `https://music.yandex.ru/search?text=${qEnc}`;
 
       const lText = lyricsMap[tr.id] ?? tr.lyrics ?? '';
       document.getElementById('lyricsDisplay').textContent =
@@ -1263,6 +1356,7 @@
       const tr = tracks[cur];
       if (!tr || !tr.url) return;
       if (!aud.src) aud.src = tr.url;
+      applySpeed();
       syncPlayState('YUKLANMOQDA...');
       try {
         await aud.play();
@@ -1376,7 +1470,7 @@
           <div class="track-row ${isCur ? 'active' : ''}" draggable="true" data-id="${tr.id}">
             <div class="track-num">${isPlay ? '<div class="eq-bars-mini"><span></span><span></span><span></span></div>' : i + 1}</div>
             <div class="track-main-cell">
-              <img src="${tr.cover || DEFAULT_TRACKS[0].cover}" alt="" />
+              <img src="${tr.cover || './4641.jpg'}" alt="" />
               <strong>${esc(tr.title)}</strong>
             </div>
             <div class="track-artist-cell">${esc(tr.artist)}</div>
@@ -1460,10 +1554,45 @@
     function renderPlaylistsNav() {
       const wrap = document.getElementById('customPlaylistsContainer');
       wrap.innerHTML = customPlaylists.map(pl => `
-        <button type="button" class="nav-btn ${currentFilter === pl.id ? 'active' : ''}" data-filter="${pl.id}">
-          <span>❄</span><span>${esc(pl.name)}</span><span class="badge">${pl.trackIds.length}</span>
-        </button>
+        <div class="playlist-nav-item">
+          <button type="button" class="nav-btn ${currentFilter === pl.id ? 'active' : ''}" data-filter="${pl.id}">
+            <span>❄</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(pl.name)}</span><span class="badge">${pl.trackIds.length}</span>
+          </button>
+          <button type="button" class="pl-mini-act" data-rename="${pl.id}" title="Nomini o‘zgartirish">✎</button>
+          ${customPlaylists.length > 1 ? `<button type="button" class="pl-mini-act" data-rmpl="${pl.id}" title="O‘chirish">✕</button>` : ''}
+        </div>
       `).join('');
+
+      wrap.querySelectorAll('[data-rename]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const pl = customPlaylists.find(p => p.id === btn.dataset.rename);
+          if (!pl) return;
+          const nextName = prompt('Yangi nom:', pl.name);
+          if (nextName && nextName.trim()) {
+            pl.name = nextName.trim();
+            saveMeta();
+            renderPlaylistsNav();
+            if (currentFilter === pl.id) document.getElementById('playlistViewTitle').textContent = pl.name;
+          }
+        };
+      });
+
+      wrap.querySelectorAll('[data-rmpl]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.rmpl;
+          customPlaylists = customPlaylists.filter(p => p.id !== id);
+          if (currentFilter === id) {
+            currentFilter = 'all';
+            document.getElementById('playlistViewTitle').textContent = 'Barcha qo‘shiqlar';
+          }
+          saveMeta();
+          renderPlaylistsNav();
+          renderPlaylist();
+        };
+      });
+
       bindFilters();
     }
 
@@ -1487,7 +1616,7 @@
             title: x.title,
             artist: x.artist?.name || 'Deezer',
             url: x.preview,
-            cover: x.album?.cover_medium || DEFAULT_TRACKS[0].cover,
+            cover: x.album?.cover_medium || './4641.jpg',
             duration: 30
           });
         }
@@ -1676,6 +1805,18 @@
       grad.addColorStop(1, '#a78bfa');
       const t = Date.now() * 0.004;
 
+      let energy = 0;
+      if (playing) {
+        if (real && dataArray.length) {
+          let sum = 0;
+          for (let k = 0; k < 24; k++) sum += dataArray[k] || 0;
+          energy = sum / (24 * 255);
+        } else {
+          energy = 0.25 + 0.2 * Math.sin(t * 2.1);
+        }
+        document.documentElement.style.setProperty('--ambient-scale', String((1 + energy * 0.06).toFixed(3)));
+      }
+
       if (vizMode === 'bars') {
         const n = 48, step = w / n, bw = step * 0.62;
         for (let i = 0; i < n; i++) {
@@ -1725,10 +1866,10 @@
     function initSnow() {
       snowCanvas.width = window.innerWidth;
       snowCanvas.height = window.innerHeight;
-      flakes = Array.from({ length: 220 }, () => ({
+      flakes = Array.from({ length: 240 }, () => ({
         x: Math.random() * snowCanvas.width,
         y: Math.random() * snowCanvas.height,
-        r: Math.random() * 2.6 + 1.2,
+        r: Math.random() * 2.6 + 1.1,
         vy: Math.random() * 0.9 + 0.35,
         vx: Math.random() * 0.5 - 0.25,
         a: Math.random() * 0.55 + 0.35,
@@ -1738,13 +1879,17 @@
     function drawSnow() {
       requestAnimationFrame(drawSnow);
       snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-      if (!snowOn) return;
+      if (snowMode === 'off') return;
+      const isStorm = snowMode === 'storm';
+      const speedMult = isStorm ? 2.15 : 1.0;
+      const windDrift = isStorm ? 1.55 : 0.28;
+
       for (const f of flakes) {
-        f.y += f.vy;
-        f.x += f.vx + Math.sin(f.y * 0.012 + f.r) * 0.28;
-        if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
-        if (f.x > snowCanvas.width + 6) f.x = -6;
-        if (f.x < -6) f.x = snowCanvas.width + 6;
+        f.y += f.vy * speedMult;
+        f.x += (f.vx * speedMult) + windDrift + Math.sin(f.y * 0.012 + f.r) * (isStorm ? 0.75 : 0.28);
+        if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * (snowCanvas.width + 120) - 60; }
+        if (f.x > snowCanvas.width + 12) f.x = -6;
+        if (f.x < -12) f.x = snowCanvas.width + 6;
 
         snowCtx.beginPath();
         snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
@@ -1755,10 +1900,16 @@
       }
     }
 
+    function applySnowUI() {
+      document.getElementById('snowStatus').textContent = SNOW_LABELS[snowMode] || 'Sokin';
+      document.getElementById('snowToggleBtn').classList.toggle('active', snowMode !== 'off');
+      localStorage.setItem('aetheris_snow_mode', snowMode);
+    }
+
     document.getElementById('snowToggleBtn').onclick = () => {
-      snowOn = !snowOn;
-      document.getElementById('snowStatus').textContent = snowOn ? 'Yoniq' : 'O‘chiq';
-      document.getElementById('snowToggleBtn').classList.toggle('active', snowOn);
+      const idx = SNOW_MODES.indexOf(snowMode);
+      snowMode = SNOW_MODES[(idx + 1) % SNOW_MODES.length];
+      applySnowUI();
     };
 
     document.getElementById('playPauseBtn').onclick = togglePlay;
@@ -1826,6 +1977,64 @@
       saveTracksList();
       loadTrack(0, true);
     };
+
+    document.getElementById('exportDataBtn').onclick = () => {
+      const payload = {
+        app: 'Aetheris Audio — Winter Edition',
+        exportedAt: new Date().toISOString(),
+        favorites,
+        recentlyPlayed,
+        customPlaylists,
+        lyricsMap,
+        savedTracksMeta: JSON.parse(localStorage.getItem('aetheris_saved_tracks') || '[]'),
+        bgIndex,
+        snowMode,
+        speedIndex
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'aetheris-winter-backup.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+
+    document.getElementById('importJsonInput').onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          if (Array.isArray(data.favorites)) favorites = data.favorites;
+          if (Array.isArray(data.recentlyPlayed)) recentlyPlayed = data.recentlyPlayed;
+          if (Array.isArray(data.customPlaylists) && data.customPlaylists.length) customPlaylists = data.customPlaylists;
+          if (data.lyricsMap && typeof data.lyricsMap === 'object') lyricsMap = data.lyricsMap;
+          if (Array.isArray(data.savedTracksMeta)) {
+            savedTracksMeta = data.savedTracksMeta;
+            localStorage.setItem('aetheris_saved_tracks', JSON.stringify(savedTracksMeta));
+          }
+          if (typeof data.bgIndex === 'number') applyBackground(data.bgIndex);
+          if (SNOW_MODES.includes(data.snowMode)) { snowMode = data.snowMode; applySnowUI(); }
+          if (typeof data.speedIndex === 'number' && data.speedIndex >= 0 && data.speedIndex < SPEEDS.length) {
+            speedIndex = data.speedIndex;
+            applySpeed();
+          }
+          saveMeta();
+          renderPlaylistsNav();
+          initStorageDB();
+          alert('Ma’lumotlar muvaffaqiyatli yuklandi!');
+        } catch (_) {
+          alert('JSON fayl formati noto‘g‘ri.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    const shortcutsModal = document.getElementById('shortcutsModal');
+    document.getElementById('shortcutsBtn').onclick = () => shortcutsModal.classList.remove('hidden');
+    document.getElementById('closeShortcutsModal').onclick = () => shortcutsModal.classList.add('hidden');
 
     document.getElementById('globalSearchInput').oninput = runSearch;
     document.getElementById('onlineSearchBtn').onclick = runSearch;
@@ -1933,7 +2142,11 @@
       else if (e.code === 'ArrowLeft') prevTrack();
       else if (e.key.toLowerCase() === 'm') document.getElementById('muteBtn').click();
       else if (e.key.toLowerCase() === 'r') resetDockPosition();
-      else if (e.code === 'Escape') toggleSceneryMode(false);
+      else if (e.code === 'Escape') {
+        toggleSceneryMode(false);
+        shortcutsModal.classList.add('hidden');
+        urlModal.classList.add('hidden');
+      }
     });
 
     function saveMeta() {
@@ -1960,6 +2173,8 @@
     });
 
     applyBackground(bgIndex);
+    applySnowUI();
+    applySpeed();
     initSnow();
     drawSnow();
     drawViz();
