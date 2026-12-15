@@ -50,7 +50,7 @@
     .bg-image {
       position: absolute;
       inset: -16px;
-      background-image: url('./4641.jpg');
+      background-image: url('./4641.jpg'), url('https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=2070&q=85');
       background-size: cover;
       background-position: center 35%;
       filter: brightness(0.45) contrast(1.06) saturate(0.95);
@@ -1066,8 +1066,16 @@
 
   <script>
     const WINTER_BACKGROUNDS = [
-      { name: 'Shimol yog‘dusi', url: './4641.jpg' },
-      { name: 'Qorli tog‘ va shafaq', url: './4642.jpg' }
+      {
+        name: 'Shimol yog‘dusi',
+        url: './4641.jpg',
+        fallback: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=2070&q=85'
+      },
+      {
+        name: 'Qorli tog‘ va shafaq',
+        url: './4642.jpg',
+        fallback: 'https://images.unsplash.com/photo-1478265409131-1f65c88f965c?auto=format&fit=crop&w=2070&q=85'
+      }
     ];
 
     const SNOW_MODES = ['calm', 'storm', 'off'];
@@ -1082,7 +1090,7 @@
         duration: 184,
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
         fallbackUrl: 'https://ia800504.us.archive.org/33/items/RelaxingPianoMusic_201809/Relaxing%20Piano%20Music.mp3',
-        cover: './4641.jpg',
+        cover: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
         accent: 'rgba(56, 189, 248, 0.28)',
         lyrics: "Qor yog‘ar ohista, tun sokin va jim,\nYulduzlar ostida porlar keng osmon.\nSovuq shamol kuylar qishki ohangin,\nQalbda iliq xotira yashaydi hamon."
       },
@@ -1093,7 +1101,7 @@
         duration: 212,
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
         fallbackUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-        cover: './4642.jpg',
+        cover: 'https://images.unsplash.com/photo-1478265409131-1f65c88f965c?auto=format&fit=crop&w=600&q=80',
         accent: 'rgba(129, 140, 248, 0.28)',
         lyrics: "Archa shoxlarida kumush qor izi,\nUzoqda miltirar chiroqlar nuri.\nHar bir nota ichra qishning nafasi,\nSokin kechalarning eng go‘zal siri."
       },
@@ -1104,7 +1112,7 @@
         duration: 196,
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
         fallbackUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
-        cover: './4641.jpg',
+        cover: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=600&q=80',
         accent: 'rgba(45, 212, 191, 0.26)',
         lyrics: "Muzlagan ko‘l uzra shimol yog‘dusi,\nMoviy va binafsha ranglar jilvasi.\nYangi yil oqshomi kirib kelmoqda,\nYurakda yangraydi orzu navosi."
       },
@@ -1115,7 +1123,7 @@
         duration: 225,
         url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
         fallbackUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
-        cover: './4642.jpg',
+        cover: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=600&q=80',
         accent: 'rgba(245, 201, 123, 0.26)',
         lyrics: "Deraza ortida oppoq qor bo‘roni,\nIchkarida esa iliq sham yorug‘i.\nHar lahza bayramning shukuhin berar,\nQishning eng musaffo, sokin qo‘shig‘i."
       }
@@ -1163,7 +1171,15 @@
     function applyBackground(index) {
       bgIndex = ((index % WINTER_BACKGROUNDS.length) + WINTER_BACKGROUNDS.length) % WINTER_BACKGROUNDS.length;
       const item = WINTER_BACKGROUNDS[bgIndex];
-      document.getElementById('bgImage').style.backgroundImage = `url('${item.url}')`;
+      const bgEl = document.getElementById('bgImage');
+      const probe = new Image();
+      probe.onload = () => {
+        bgEl.style.backgroundImage = `url('${item.url}')`;
+      };
+      probe.onerror = () => {
+        bgEl.style.backgroundImage = `url('${item.fallback}')`;
+      };
+      probe.src = item.url;
       document.getElementById('bgLabel').textContent = item.name;
       localStorage.setItem('aetheris_bg_idx', String(bgIndex));
     }
@@ -1265,6 +1281,7 @@
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         const src = audioCtx.createMediaElementSource(aud);
         bassFilter = audioCtx.createBiquadFilter();
         bassFilter.type = 'lowshelf';
@@ -1332,8 +1349,8 @@
       document.getElementById('trackArtist').textContent = tr.artist;
       document.getElementById('dockTitle').textContent = tr.title;
       document.getElementById('dockArtist').textContent = tr.artist;
-      document.getElementById('albumArt').src = tr.cover || './4641.jpg';
-      document.getElementById('dockArt').src = tr.cover || './4641.jpg';
+      document.getElementById('albumArt').src = tr.cover || DEFAULT_TRACKS[0].cover;
+      document.getElementById('dockArt').src = tr.cover || DEFAULT_TRACKS[0].cover;
       document.documentElement.style.setProperty('--ambient-color', tr.accent || 'rgba(125, 211, 252, 0.25)');
 
       const qEnc = encodeURIComponent(`${tr.title} ${tr.artist}`);
@@ -1356,6 +1373,8 @@
       const tr = tracks[cur];
       if (!tr || !tr.url) return;
       if (!aud.src) aud.src = tr.url;
+      initAudioGraph();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       applySpeed();
       syncPlayState('YUKLANMOQDA...');
       try {
@@ -1470,7 +1489,7 @@
           <div class="track-row ${isCur ? 'active' : ''}" draggable="true" data-id="${tr.id}">
             <div class="track-num">${isPlay ? '<div class="eq-bars-mini"><span></span><span></span><span></span></div>' : i + 1}</div>
             <div class="track-main-cell">
-              <img src="${tr.cover || './4641.jpg'}" alt="" />
+              <img src="${tr.cover || DEFAULT_TRACKS[0].cover}" alt="" />
               <strong>${esc(tr.title)}</strong>
             </div>
             <div class="track-artist-cell">${esc(tr.artist)}</div>
@@ -1616,7 +1635,7 @@
             title: x.title,
             artist: x.artist?.name || 'Deezer',
             url: x.preview,
-            cover: x.album?.cover_medium || './4641.jpg',
+            cover: x.album?.cover_medium || DEFAULT_TRACKS[0].cover,
             duration: 30
           });
         }
@@ -1970,7 +1989,7 @@
           duration: 0,
           url: URL.createObjectURL(f),
           isLocalFile: true,
-          cover: './4641.jpg',
+          cover: DEFAULT_TRACKS[0].cover,
           accent: 'rgba(167,139,250,0.28)'
         });
       });
@@ -2063,7 +2082,7 @@
         urlModal.classList.add('hidden');
         return;
       }
-      tracks.unshift({ id: 'url-' + Date.now(), title, artist, duration: 0, url, cover: './4642.jpg', accent: 'rgba(245,201,123,0.25)' });
+      tracks.unshift({ id: 'url-' + Date.now(), title, artist, duration: 0, url, cover: DEFAULT_TRACKS[1].cover, accent: 'rgba(245,201,123,0.25)' });
       saveTracksList();
       loadTrack(0, true);
       urlModal.classList.add('hidden');
