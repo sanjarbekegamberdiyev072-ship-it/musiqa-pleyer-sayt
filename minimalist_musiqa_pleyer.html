@@ -1,0 +1,3147 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Minimal Player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #070709;
+    --card: rgba(24, 24, 27, 0.84);
+    --card-solid: #18181b;
+    --surface: rgba(42, 42, 46, 0.72);
+    --surface-hover: rgba(58, 58, 64, 0.92);
+    --ink: #f5f5f7;
+    --muted: #8e8e93;
+    --subtle: #5c5c62;
+    --border: rgba(255, 255, 255, 0.085);
+    --bar-bg: rgba(255, 255, 255, 0.16);
+    --bar-fill: #f2f2f7;
+    --lyric-gold: #e6c67c;
+    --star-on: #ffd60a;
+    --radius: 24px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 22% 18%, rgba(230, 198, 124, 0.07) 0%, transparent 48%),
+      radial-gradient(circle at 80% 75%, rgba(255, 255, 255, 0.035) 0%, transparent 50%);
+    padding: 22px 16px 56px;
+    overflow-x: hidden;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 1060px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* ================= MARKAZIY PLEYER + ATROFIDA AYLANUVCHI 2 OLDINGI VA 3 KEYINGI ================= */
+  .orbit-stage {
+    position: relative;
+    width: 100%;
+    min-height: 540px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    perspective: 1200px;
+    padding: 12px 0;
+  }
+
+  .orbit-ring {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Markaziy minimal pleyer oynasi */
+  .player-card {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 356px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: border-color 0.2s ease;
+  }
+
+  .player-card.drag-over {
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .cover-box {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 18px;
+    background: radial-gradient(circle at 50% 45%, #161820 0%, #0b0c10 100%);
+    overflow: hidden;
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cover-topbar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .cover-topbar > * {
+    pointer-events: auto;
+  }
+
+  .mode-switch-btn {
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(12, 12, 16, 0.78);
+    color: var(--ink);
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    transition: all 0.16s ease;
+  }
+
+  .mode-switch-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .cover-top-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .cover-badge {
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: rgba(10, 10, 12, 0.74);
+    color: var(--ink);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(10px);
+  }
+
+  /* Muqova ichidagi Vinil Plastinka ko'rinishi */
+  .vinyl-view {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    position: relative;
+  }
+
+  .vinyl-disc {
+    width: 92%;
+    height: 92%;
+    border-radius: 50%;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), 0 0 0 3px rgba(230, 198, 124, 0.22);
+    animation: vinylSpin var(--spin-dur, 7.5s) linear infinite;
+    animation-play-state: paused;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .vinyl-disc.spin {
+    animation-play-state: running;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.9), 0 0 28px rgba(230, 198, 124, 0.34);
+  }
+
+  .vinyl-disc svg,
+  .vinyl-disc img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  /* Grammofon tayoqchasi va tezlik yo'lagi */
+  .tonearm-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .tonearm-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .tonearm-rail-hit {
+    pointer-events: stroke;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .tonearm-rail-hit:active {
+    cursor: grabbing;
+  }
+
+  .tonearm-arm {
+    transform-origin: 274px 48px;
+    transition: transform 0.08s linear;
+    pointer-events: none;
+  }
+
+  .tonearm-arm.dragging {
+    transition: none;
+  }
+
+  .tonearm-handle {
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .tonearm-handle:active {
+    cursor: grabbing;
+  }
+
+  .speed-pill {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    z-index: 6;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(230, 198, 124, 0.32);
+    background: rgba(12, 12, 16, 0.82);
+    color: var(--lyric-gold);
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.15s ease;
+  }
+
+  .speed-pill:hover {
+    background: rgba(230, 198, 124, 0.2);
+    border-color: rgba(230, 198, 124, 0.65);
+  }
+
+  /* Qo'lda minut kiritiladigan taymer qatori */
+  .timer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 13px;
+    background: rgba(12, 12, 16, 0.58);
+    border: 1px solid var(--border);
+  }
+
+  .timer-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .timer-left.active {
+    color: var(--lyric-gold);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timer-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .timer-input {
+    width: 62px;
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(24, 24, 29, 0.92);
+    color: var(--ink);
+    text-align: center;
+    outline: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timer-input:focus {
+    border-color: rgba(230, 198, 124, 0.55);
+  }
+
+  .timer-btn {
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .timer-btn:hover {
+    background: var(--surface-hover);
+  }
+
+  .timer-btn.active {
+    background: rgba(230, 198, 124, 0.18);
+    border-color: rgba(230, 198, 124, 0.5);
+    color: var(--lyric-gold);
+  }
+
+  @keyframes vinylSpin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Muqova ichidagi Qo'shiq So'zlari ko'rinishi */
+  .lyrics-view {
+    width: 100%;
+    height: 100%;
+    padding: 48px 18px 18px;
+    background: radial-gradient(circle at 30% 20%, rgba(230, 198, 124, 0.12) 0%, rgba(12, 12, 16, 0.96) 72%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .lyrics-view::-webkit-scrollbar { display: none; }
+
+  .lyrics-lines {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lyric-prev,
+  .lyric-next {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: rgba(230, 198, 124, 0.28);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+
+  .lyric-prev:hover,
+  .lyric-next:hover {
+    color: rgba(230, 198, 124, 0.62);
+  }
+
+  .lyric-current {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: clamp(21px, 3vw, 27px);
+    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    color: var(--lyric-gold);
+    text-shadow: 0 8px 26px rgba(230, 198, 124, 0.24);
+    animation: lyricReveal 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes lyricReveal {
+    0% { opacity: 0.25; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .lyrics-editor {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    background: rgba(12, 12, 16, 0.96);
+    padding: 46px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lyrics-editor textarea {
+    flex: 1;
+    width: 100%;
+    background: rgba(22, 22, 27, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--ink);
+    padding: 10px;
+    font: inherit;
+    font-size: 12.5px;
+    resize: none;
+    outline: none;
+  }
+
+  .tiny-btn {
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(12, 12, 16, 0.78);
+    color: var(--muted);
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+  }
+  .tiny-btn:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.32); }
+
+  .tiny-btn.ai-btn {
+    color: var(--lyric-gold);
+    border-color: rgba(230, 198, 124, 0.32);
+  }
+  .tiny-btn.ai-btn:hover {
+    background: rgba(230, 198, 124, 0.16);
+    border-color: rgba(230, 198, 124, 0.6);
+  }
+  .tiny-btn.ai-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
+  .meta-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .track-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.015em;
+  }
+
+  .track-sub {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin: 3px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 5 chiziqli ixcham waveform */
+  .waveform {
+    display: flex;
+    align-items: center;
+    gap: 2.5px;
+    height: 18px;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  .waveform span {
+    width: 2.5px;
+    border-radius: 99px;
+    background: var(--subtle);
+    transition: background 0.25s;
+  }
+  .waveform span:nth-child(1) { height: 6px; }
+  .waveform span:nth-child(2) { height: 12px; }
+  .waveform span:nth-child(3) { height: 17px; }
+  .waveform span:nth-child(4) { height: 10px; }
+  .waveform span:nth-child(5) { height: 5px; }
+
+  .waveform.playing span {
+    background: var(--lyric-gold);
+    animation: wavePulse 0.85s ease-in-out infinite alternate;
+  }
+  .waveform.playing span:nth-child(2) { animation-delay: 0.2s; }
+  .waveform.playing span:nth-child(3) { animation-delay: 0.08s; }
+  .waveform.playing span:nth-child(4) { animation-delay: 0.3s; }
+  .waveform.playing span:nth-child(5) { animation-delay: 0.15s; }
+
+  @keyframes wavePulse {
+    0% { transform: scaleY(0.35); }
+    100% { transform: scaleY(1.05); }
+  }
+
+  /* Vaqt chizig'i */
+  .progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"].ios-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4.5px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--bar-fill) 0%, var(--bar-fill) var(--val, 0%), var(--bar-bg) var(--val, 0%), var(--bar-bg) 100%);
+    outline: none;
+    cursor: pointer;
+    transition: height 0.15s ease;
+  }
+
+  input[type="range"].ios-slider:hover { height: 6.5px; }
+
+  input[type="range"].ios-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: #fff;
+    transition: width 0.14s, height 0.14s;
+  }
+
+  input[type="range"].ios-slider:hover::-webkit-slider-thumb {
+    width: 11px;
+    height: 11px;
+  }
+
+  /* Boshqaruv tugmalari (AirDrop/AirPlay ikonkasi yo'q) */
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+
+  .ctrl-btn {
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    cursor: pointer;
+    padding: 7px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease, opacity 0.15s ease, color 0.15s ease;
+  }
+
+  .ctrl-btn:hover { opacity: 0.8; }
+  .ctrl-btn:active { transform: scale(0.9); }
+  .ctrl-btn.dim { color: var(--muted); }
+  .ctrl-btn.dim:hover { color: var(--ink); }
+  .ctrl-btn.starred { color: var(--star-on); }
+  .ctrl-btn.on { color: var(--lyric-gold); }
+
+  /* 1-rasmdagidek pastki toza ovoz chizig'i */
+  .vol-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    padding-top: 2px;
+  }
+
+  /* Atrofda aylanuvchi 5 ta 3D kartochka (-2, -1 chapda; +1, +2, +3 o'ngda) */
+  .c-card {
+    position: absolute;
+    pointer-events: auto;
+    width: 148px;
+    padding: 9px;
+    border-radius: 18px;
+    background: rgba(24, 24, 28, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+    cursor: pointer;
+    transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease, border-color 0.25s ease;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    backdrop-filter: blur(16px);
+  }
+
+  .c-card:hover {
+    border-color: rgba(230, 198, 124, 0.65);
+    z-index: 12 !important;
+  }
+
+  .c-card.pos--2 {
+    transform: translate(-330px, -120px) scale(0.78) rotateY(28deg) rotateZ(-8deg);
+    opacity: 0.58;
+    z-index: 3;
+  }
+
+  .c-card.pos--1 {
+    transform: translate(-290px, 108px) scale(0.9) rotateY(20deg) rotateZ(-4deg);
+    opacity: 0.86;
+    z-index: 5;
+  }
+
+  .c-card.pos-1 {
+    transform: translate(290px, -125px) scale(0.9) rotateY(-20deg) rotateZ(5deg);
+    opacity: 0.88;
+    z-index: 5;
+  }
+
+  .c-card.pos-2 {
+    transform: translate(350px, 24px) scale(0.82) rotateY(-26deg) rotateZ(7deg);
+    opacity: 0.7;
+    z-index: 4;
+  }
+
+  .c-card.pos-3 {
+    transform: translate(270px, 170px) scale(0.74) rotateY(-18deg) rotateZ(-6deg);
+    opacity: 0.52;
+    z-index: 3;
+  }
+
+  /* Kichik ekranlarda (planshet/mobil) pastda ixcham qator bo'lib chiqadi */
+  @media (max-width: 900px) {
+    .orbit-stage {
+      min-height: auto;
+      gap: 16px;
+    }
+    .orbit-ring {
+      position: static;
+      width: 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 6px 4px 10px;
+      pointer-events: auto;
+    }
+    .c-card,
+    .c-card.pos--2,
+    .c-card.pos--1,
+    .c-card.pos-1,
+    .c-card.pos-2,
+    .c-card.pos-3 {
+      position: relative;
+      transform: none;
+      opacity: 0.92;
+      flex: 0 0 124px;
+      width: 124px;
+    }
+  }
+
+  .c-cover {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 11px;
+    background: #101014;
+    overflow: hidden;
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .c-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .c-pos-tag {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(8, 8, 10, 0.78);
+    color: var(--ink);
+  }
+
+  .c-star-tag {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    font-size: 11px;
+    color: var(--star-on);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  }
+
+  .c-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .c-sub {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ================= YAGONA BIRLASHGAN KUTUBXONA (TREKLAR + YOUTUBE + YANDEX) ================= */
+  .library-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    backdrop-filter: blur(26px);
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.58);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .pill {
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(34, 34, 38, 0.72);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .pill:hover { color: var(--ink); }
+  .pill.active {
+    background: #f5f5f7;
+    color: #09090b;
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .field {
+    flex: 1;
+    min-width: 170px;
+    font: inherit;
+    font-size: 13.5px;
+    padding: 9px 13px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(11, 11, 14, 0.85);
+    color: var(--ink);
+    outline: none;
+  }
+  .field:focus { border-color: rgba(255, 255, 255, 0.3); }
+
+  .btn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 13px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: background 0.15s ease;
+  }
+  .btn:hover { background: var(--surface-hover); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-white {
+    background: #f5f5f7;
+    color: #09090b;
+    border-color: transparent;
+  }
+  .btn-white:hover { background: #ffffff; }
+
+  .track-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 350px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  }
+
+  .track-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 13px;
+    cursor: pointer;
+    transition: background 0.14s ease;
+  }
+
+  .track-list li:hover { background: rgba(255, 255, 255, 0.06); }
+  .track-list li.cur { background: rgba(230, 198, 124, 0.14); }
+
+  .t-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.07);
+    flex-shrink: 0;
+  }
+
+  .t-info { flex: 1; min-width: 0; }
+  .t-name {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .t-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .src-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1.5px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .src-badge.yt { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+  .src-badge.ym { background: rgba(250, 204, 21, 0.2); color: #fde047; }
+  .src-badge.loc { background: rgba(255, 255, 255, 0.12); color: #e4e4e7; }
+
+  .t-dur {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .star-btn {
+    background: transparent;
+    border: none;
+    color: var(--subtle);
+    cursor: pointer;
+    padding: 5px 6px;
+    border-radius: 8px;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.14s, color 0.15s;
+  }
+  .star-btn:hover { color: var(--ink); transform: scale(1.12); }
+  .star-btn.on { color: var(--star-on); }
+
+  .del-btn {
+    background: transparent;
+    border: none;
+    color: var(--subtle);
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+  .del-btn:hover { color: #ff6961; background: rgba(255, 105, 97, 0.12); }
+
+  .empty-state {
+    padding: 28px 14px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+    border: 1px dashed rgba(255, 255, 255, 0.13);
+    border-radius: 16px;
+  }
+
+  .msg { font-size: 12.5px; color: var(--muted); margin: 0; }
+  .msg.err { color: #ff6961; }
+
+  .yt-box {
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #000;
+    border: 1px solid var(--border);
+  }
+  .yt-box iframe { width: 100%; height: 100%; border: none; display: block; }
+
+  .ym-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(14, 14, 18, 0.72);
+    border: 1px solid var(--border);
+  }
+
+  .ym-iframe {
+    width: 100%;
+    height: 360px;
+    border: none;
+    border-radius: 12px;
+    display: block;
+    background: #111;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(14px);
+    background: rgba(24, 24, 28, 0.94);
+    color: var(--ink);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(16px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 999;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Qidiruv filtri va moslik belgisi */
+  .search-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .sf-pill {
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(34, 34, 38, 0.68);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .sf-pill:hover { color: var(--ink); }
+  .sf-pill.active {
+    background: rgba(230, 198, 124, 0.2);
+    border-color: rgba(230, 198, 124, 0.5);
+    color: var(--lyric-gold);
+  }
+
+  .match-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1.5px 6px;
+    border-radius: 6px;
+    background: rgba(230, 198, 124, 0.2);
+    color: var(--lyric-gold);
+    flex-shrink: 0;
+  }
+
+  /* Tozalash modali */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 340px;
+    background: var(--card-solid);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .modal-sub {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .modal-opt {
+    width: 100%;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 13px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .modal-opt:hover { background: var(--surface-hover); }
+  .modal-opt.danger {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.32);
+    color: #fca5a5;
+  }
+  .modal-opt.danger:hover { background: rgba(239, 68, 68, 0.24); }
+
+  .modal-cnt {
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.35);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main class="app">
+  <!-- MARKAZIY PLEYER + ATROFIDA AYLANUVCHI 5 TA KARTA -->
+  <section class="orbit-stage" aria-label="Pleyer">
+    <div class="player-card" id="playerCard">
+      <div class="cover-box">
+        <div class="cover-topbar">
+          <button class="mode-switch-btn" id="viewToggleBtn" type="button">📝 So’zlar</button>
+          <div class="cover-top-right">
+            <span class="cover-badge hidden" id="sourceBadge"></span>
+            <button class="tiny-btn ai-btn hidden" id="aiLyricsBtn" type="button" title="AI bilan matn topish">✨ AI</button>
+            <button class="tiny-btn hidden" id="editLyricsBtn" type="button" title="Matn kiritish">✏️</button>
+            <label class="tiny-btn" id="uploadCoverBtn" title="Plastinka rasmini tanlash">
+              <input type="file" id="coverFile" accept="image/*" hidden>
+              <span>📷</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 1-KO'RINISH: OY VA QUYOSHLI CD/VINIL PLASTINKA + GRAMMOFON TAYOQCHASI -->
+        <div class="vinyl-view" id="vinylView">
+          <div class="vinyl-disc" id="vinylDisc">
+            <img id="coverImg" class="hidden" alt="Plastinka rasmi">
+            <svg id="vinylSvg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Oy va quyoshli tungi plastinka">
+              <defs>
+                <radialGradient id="celestialBg" cx="46%" cy="46%" r="54%">
+                  <stop offset="0%" stop-color="#0a1628"/>
+                  <stop offset="52%" stop-color="#142b47"/>
+                  <stop offset="80%" stop-color="#1e3c5c"/>
+                  <stop offset="94%" stop-color="#101c2c"/>
+                  <stop offset="100%" stop-color="#070a10"/>
+                </radialGradient>
+                <linearGradient id="cdSheen" x1="10%" y1="12%" x2="88%" y2="88%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+                  <stop offset="28%" stop-color="#9ad0ff" stop-opacity="0.06"/>
+                  <stop offset="50%" stop-color="#ffffff" stop-opacity="0.02"/>
+                  <stop offset="74%" stop-color="#f7d68a" stop-opacity="0.09"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0.2"/>
+                </linearGradient>
+                <linearGradient id="moonGrad" x1="15%" y1="15%" x2="78%" y2="86%">
+                  <stop offset="0%" stop-color="#ede2c3"/>
+                  <stop offset="48%" stop-color="#c9b47e"/>
+                  <stop offset="100%" stop-color="#8b7444"/>
+                </linearGradient>
+                <radialGradient id="sunGrad" cx="50%" cy="50%" r="55%">
+                  <stop offset="0%" stop-color="#f3cd74"/>
+                  <stop offset="62%" stop-color="#c9953c"/>
+                  <stop offset="100%" stop-color="#7c5218"/>
+                </radialGradient>
+                <clipPath id="discClip"><circle cx="200" cy="200" r="196"/></clipPath>
+              </defs>
+              <g clip-path="url(#discClip)">
+                <!-- Chuqur ko'k-qora CD/vinil foni -->
+                <circle cx="200" cy="200" r="196" fill="url(#celestialBg)"/>
+                <circle cx="200" cy="200" r="196" fill="url(#cdSheen)"/>
+
+                <!-- Nafis halqa chiziqlari -->
+                <g fill="none" stroke="#dbeafe" stroke-opacity="0.12">
+                  <circle cx="200" cy="200" r="190" stroke-width="1.4"/>
+                  <circle cx="200" cy="200" r="176" stroke-width="0.8"/>
+                  <circle cx="200" cy="200" r="158" stroke-width="0.7"/>
+                  <circle cx="200" cy="200" r="134" stroke-width="0.7"/>
+                  <circle cx="200" cy="200" r="106" stroke-width="0.8"/>
+                </g>
+
+                <!-- Katta tilla-krem hilol oy (chap va pastki qism) -->
+                <path d="M232 42 A158 158 0 1 0 342 268 A126 126 0 1 1 232 42 Z" fill="url(#moonGrad)" stroke="#6e5628" stroke-width="2"/>
+                <path d="M172 64 A142 142 0 0 0 74 228" fill="none" stroke="#fff7e2" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+
+                <!-- Markaziy quyoshning 16 ta to'lqinli oltin nurlari -->
+                <g transform="translate(200 200)" fill="url(#sunGrad)" stroke="#4c310d" stroke-width="1.2">
+                  <path d="M-11 -62 Q-4 -96 4 -128 Q14 -96 11 -62 Z" transform="rotate(0)"/>
+                  <path d="M-9 -62 Q2 -88 -2 -114 Q10 -90 9 -62 Z" transform="rotate(22.5)"/>
+                  <path d="M-11 -62 Q-4 -96 4 -128 Q14 -96 11 -62 Z" transform="rotate(45)"/>
+                  <path d="M-9 -62 Q2 -88 -2 -114 Q10 -90 9 -62 Z" transform="rotate(67.5)"/>
+                  <path d="M-11 -62 Q-4 -96 4 -128 Q14 -96 11 -62 Z" transform="rotate(90)"/>
+                  <path d="M-9 -62 Q2 -88 -2 -114 Q10 -90 9 -62 Z" transform="rotate(112.5)"/>
+                  <path d="M-11 -62 Q-4 -96 4 -128 Q14 -96 11 -62 Z" transform="rotate(135)"/>
+                  <path d="M-9 -62 Q2 -88 -2 -114 Q10 -90 9 -62 Z" transform="rotate(157.5)"/>
+                  <path d="M-11 -62 Q-4 -96 4 -128 Q14 -96 11 -62 Z" transform="rotate(180)"/>
+                  <path d="M-9 -62 Q2 -88 -2 -114 Q10 -90 9 -62 Z" transform="rotate(202.5)"/>
+                  <path d="M-11 -62 Q-4 -96 4 -128 Q14 -96 11 -62 Z" transform="rotate(225)"/>
+                  <path d="M-9 -62 Q2 -88 -2 -114 Q10 -90 9 -62 Z" transform="rotate(247.5)"/>
+                  <path d="M-11 -62 Q-4 -96 4 -128 Q14 -96 11 -62 Z" transform="rotate(270)"/>
+                  <path d="M-9 -62 Q2 -88 -2 -114 Q10 -90 9 -62 Z" transform="rotate(292.5)"/>
+                  <path d="M-11 -62 Q-4 -96 4 -128 Q14 -96 11 -62 Z" transform="rotate(315)"/>
+                  <path d="M-9 -62 Q2 -88 -2 -114 Q10 -90 9 -62 Z" transform="rotate(337.5)"/>
+                  <circle cx="0" cy="0" r="68" fill="url(#sunGrad)"/>
+                </g>
+
+                <!-- Tilla yulduzchalar va pastki o'ng quyoshcha -->
+                <g fill="#d6ac59" stroke="#533a11" stroke-width="0.8">
+                  <path d="M256 44 L259 53 L268 53 L261 59 L264 68 L256 62 L248 68 L251 59 L244 53 L253 53 Z"/>
+                  <path d="M352 174 L356 186 L368 186 L358 193 L362 205 L352 198 L342 205 L346 193 L336 186 L348 186 Z"/>
+                  <path d="M354 226 L358 238 L370 238 L360 245 L364 257 L354 250 L344 257 L348 245 L338 238 L350 238 Z"/>
+                  <path d="M328 272 L332 282 L342 282 L334 288 L337 298 L328 292 L319 298 L322 288 L314 282 L324 282 Z"/>
+                  <path d="M168 350 L172 361 L184 361 L175 368 L178 379 L168 372 L158 379 L161 368 L152 361 L164 361 Z"/>
+                  <path d="M84 168 L88 178 L98 178 L90 184 L93 194 L84 188 L75 194 L78 184 L70 178 L80 178 Z"/>
+                  <circle cx="268" cy="346" r="14" fill="#c79b44"/>
+                  <circle cx="268" cy="346" r="22" fill="none" stroke="#d6ac59" stroke-width="2" stroke-dasharray="3 4"/>
+                </g>
+
+                <!-- Yuqori o'ngdagi oq hoshiyali qora hilol oy stikeri -->
+                <g transform="translate(316 86) rotate(24)">
+                  <path d="M-24 -42 L14 -46 L34 -12 L42 28 L12 48 L-28 40 L-40 4 Z" fill="#f2f1eb" stroke="#b9b7ae" stroke-width="1.5"/>
+                  <path d="M-2 -30 C-18 -14 -20 12 -4 28 C10 38 26 30 28 20 C14 22 4 14 2 0 C0 -14 8 -24 18 -26 C12 -32 4 -33 -2 -30 Z" fill="#18191d" stroke="#18191d" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M-8 -12 L2 -6 M-10 0 L4 5 M-6 12 L10 17" stroke="#f2f1eb" stroke-width="1.2" opacity="0.45"/>
+                </g>
+
+                <!-- Pastki chapdagi 3 ta oq hoshiyali qora yulduzcha stikeri -->
+                <g transform="translate(88 286) rotate(-14)">
+                  <path d="M0 -28 L10 -12 L28 -10 L15 4 L19 22 L0 14 L-19 22 L-15 4 L-28 -10 L-10 -12 Z" fill="#f2f1eb" stroke="#c7c5bc" stroke-width="1.2"/>
+                  <path d="M0 -18 L5 -6 L18 -5 L8 3 L11 15 L0 9 L-11 15 L-8 3 L-18 -5 L-5 -6 Z" fill="none" stroke="#16181c" stroke-width="3.6" stroke-linejoin="round"/>
+                </g>
+                <g transform="translate(130 322) rotate(12)">
+                  <path d="M0 -28 L10 -12 L28 -10 L15 4 L19 22 L0 14 L-19 22 L-15 4 L-28 -10 L-10 -12 Z" fill="#f2f1eb" stroke="#c7c5bc" stroke-width="1.2"/>
+                  <path d="M0 -18 L5 -6 L18 -5 L8 3 L11 15 L0 9 L-11 15 L-8 3 L-18 -5 L-5 -6 Z" fill="none" stroke="#16181c" stroke-width="3.6" stroke-linejoin="round"/>
+                </g>
+                <g transform="translate(56 334) rotate(-8)">
+                  <path d="M0 -24 L8 -10 L24 -8 L13 3 L16 19 L0 12 L-16 19 L-13 3 L-24 -8 L-8 -10 Z" fill="#f2f1eb" stroke="#c7c5bc" stroke-width="1.2"/>
+                  <path d="M0 -15 L4 -5 L14 -4 L6 2 L9 12 L0 7 L-9 12 L-6 2 L-14 -4 L-4 -5 Z" fill="none" stroke="#16181c" stroke-width="3.2" stroke-linejoin="round"/>
+                </g>
+
+                <!-- Markaziy qora CD ushlagich halqasi -->
+                <circle cx="200" cy="200" r="56" fill="#0d0f13" stroke="#3c424d" stroke-width="3"/>
+                <circle cx="200" cy="200" r="46" fill="#161920" stroke="#2c313b" stroke-width="2"/>
+                <circle cx="200" cy="200" r="32" fill="#090a0d" stroke="#474e5c" stroke-width="2"/>
+                <circle cx="200" cy="200" r="14" fill="#181b22" stroke="#5a6270" stroke-width="1.5"/>
+                <circle cx="200" cy="200" r="6" fill="#050608"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Grammofon tayoqchasi va tezlikni o'zgartiruvchi yo'lak -->
+          <div class="tonearm-layer" id="tonearmLayer">
+            <svg class="tonearm-svg" id="tonearmSvg" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" aria-label="Grammofon tayoqchasi tezlik boshqaruvi">
+              <defs>
+                <linearGradient id="armMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f2f4f8"/>
+                  <stop offset="50%" stop-color="#a5adbd"/>
+                  <stop offset="100%" stop-color="#5d6473"/>
+                </linearGradient>
+              </defs>
+              <!-- Egri tezlik yo'lagi (0.5x -> 2.0x) -->
+              <path id="tonearmRail" d="M 271.1 215.0 A 167 167 0 0 1 134.9 141.1" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="7" stroke-linecap="round"/>
+              <path id="tonearmRailGlow" d="M 271.1 215.0 A 167 167 0 0 1 134.9 141.1" fill="none" stroke="rgba(230,198,124,0.45)" stroke-width="2.2" stroke-dasharray="3 6" stroke-linecap="round"/>
+              <path id="tonearmRailHit" class="tonearm-rail-hit" d="M 271.1 215.0 A 167 167 0 0 1 134.9 141.1" fill="none" stroke="transparent" stroke-width="28" stroke-linecap="round"/>
+
+              <!-- Yo'lak belgilari -->
+              <text x="275" y="232" text-anchor="middle" font-size="9.5" font-weight="700" fill="rgba(245,245,247,0.65)" font-family="Inter,sans-serif">0.5x</text>
+              <text x="122" y="135" text-anchor="middle" font-size="9.5" font-weight="700" fill="rgba(230,198,124,0.9)" font-family="Inter,sans-serif">2x</text>
+
+              <!-- Aylanuvchi tayoqcha (pivot: 274, 48) -->
+              <g id="tonearmArm" class="tonearm-arm">
+                <!-- Orqa og'irlik qismi -->
+                <rect x="268" y="22" width="12" height="18" rx="4" fill="#2b2f38" stroke="#8c94a6" stroke-width="1.2"/>
+                <!-- Asosiy tayoq -->
+                <path d="M 274 48 L 274 166 L 260 198" fill="none" stroke="url(#armMetal)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Surish uchun igna boshi (tutqich) -->
+                <g id="tonearmHandle" class="tonearm-handle">
+                  <circle cx="256" cy="206" r="18" fill="transparent"/>
+                  <rect x="249" y="191" width="14" height="26" rx="4.5" transform="rotate(24 256 204)" fill="#181a20" stroke="#e6c67c" stroke-width="1.8"/>
+                  <circle cx="254" cy="208" r="3.2" fill="#e6c67c"/>
+                </g>
+              </g>
+
+              <!-- Pivot bazasi -->
+              <circle cx="274" cy="48" r="15" fill="#14161c" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+              <circle cx="274" cy="48" r="7" fill="url(#armMetal)"/>
+            </svg>
+            <button class="speed-pill" id="speedPill" type="button" title="Tezlikni 1.00x ga qaytarish">1.00x</button>
+          </div>
+        </div>
+
+        <!-- 2-KO'RINISH: MUQOVA ICHIDAGI QO'SHIQ SO'ZLARI -->
+        <div class="lyrics-view hidden" id="lyricsView" aria-label="Qo’shiq so’zlari">
+          <div class="lyrics-lines" id="lyricsLines">
+            <div class="lyric-current">Qo’shiq tanlang — so’zlari shu yerda chiqadi</div>
+          </div>
+        </div>
+
+        <!-- Matn tahrirlash oynasi (muqova ichida ochiladi) -->
+        <div class="lyrics-editor hidden" id="lyricsEditor">
+          <textarea id="lyricsInput" placeholder="[00:15.00] Birinchi qator...&#10;[00:19.50] Ikkinchi qator..."></textarea>
+          <div class="row" style="justify-content:flex-end">
+            <button class="btn" id="cancelLyricsBtn" type="button">Bekor</button>
+            <button class="btn btn-white" id="saveLyricsBtn" type="button">Saqlash</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <div class="meta">
+          <h1 class="track-title" id="title">Qo’shiq tanlanmagan</h1>
+          <p class="track-sub" id="subtitle">Pastdan qo’shiq qo’shing yoki qidiring</p>
+        </div>
+        <div class="waveform" id="waveform" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <input type="range" class="ios-slider" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Qo’shiq vaqti">
+        <div class="times">
+          <span id="cur">0:00</span>
+          <span id="rem">-0:00</span>
+        </div>
+      </div>
+
+      <!-- AirDrop / AirPlay ikonkasisiz toza boshqaruv -->
+      <div class="controls-row">
+        <button class="ctrl-btn dim" id="favBtn" aria-label="Yoqtirilgan" title="Yoqtirilganlarga qo’shish (★)">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.6l2.85 5.77 6.37.93-4.61 4.49 1.09 6.35L12 17.14l-5.7 3 1.09-6.35-4.61-4.49 6.37-.93L12 2.6z"/>
+          </svg>
+        </button>
+
+        <button class="ctrl-btn dim" id="shufBtn" aria-label="Aralash" title="Aralashtirish">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+            <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+            <line x1="4" y1="4" x2="9" y2="9"/>
+          </svg>
+        </button>
+
+        <button class="ctrl-btn" id="prevBtn" aria-label="Oldingi">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M11.6 6.4c.5-.3 1.1.1 1.1.7v9.8c0 .6-.6 1-1.1.7l-7.2-4.9c-.4-.3-.4-.9 0-1.2l7.2-5.1zm9.3 0c.5-.3 1.1.1 1.1.7v9.8c0 .6-.6 1-1.1.7l-7.2-4.9c-.4-.3-.4-.9 0-1.2l7.2-5.1z"/>
+          </svg>
+        </button>
+
+        <button class="ctrl-btn" id="playBtn" aria-label="Ijro / Pauza">
+          <svg id="iconPlay" width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M7.5 4.8c0-.8.9-1.3 1.6-.9l11.2 6.8c.7.4.7 1.4 0 1.8L9.1 19.3c-.7.4-1.6-.1-1.6-.9V4.8z"/>
+          </svg>
+          <svg id="iconPause" class="hidden" width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4.5" width="4.4" height="15" rx="1.6"/>
+            <rect x="13.6" y="4.5" width="4.4" height="15" rx="1.6"/>
+          </svg>
+        </button>
+
+        <button class="ctrl-btn" id="nextBtn" aria-label="Keyingi">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12.4 6.4c-.5-.3-1.1.1-1.1.7v9.8c0 .6.6 1 1.1.7l7.2-4.9c.4-.3.4-.9 0-1.2l-7.2-5.1zm-9.3 0c-.5-.3-1.1.1-1.1.7v9.8c0 .6.6 1 1.1.7l7.2-4.9c.4-.3.4-.9 0-1.2L3.1 6.4z"/>
+          </svg>
+        </button>
+
+        <button class="ctrl-btn dim" id="repBtn" aria-label="Takrorlash" title="Takrorlash">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+            <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 1-rasmdagi pastki ovoz chizig'i -->
+      <div class="vol-row">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H2v6h4l5 4V5z"/></svg>
+        <input type="range" class="ios-slider" id="vol" min="0" max="1" step="0.01" value="0.85" aria-label="Ovoz balandligi">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H2v6h4l5 4V5zm4.5 2.5a6.5 6.5 0 0 1 0 9m3-11.5a10 10 0 0 1 0 14"/></svg>
+      </div>
+
+      <!-- Uyqu taymeri (minut qo'lda kiritiladi) -->
+      <div class="timer-row" aria-label="Uyqu taymeri">
+        <span class="timer-left" id="timerLabel">⏱️ Taymer</span>
+        <div class="timer-controls">
+          <input type="number" class="timer-input" id="timerMinInput" min="1" max="600" step="1" value="15" placeholder="Min" aria-label="Taymer daqiqasi">
+          <button class="timer-btn" id="timerStartBtn" type="button">Yoqish</button>
+          <button class="timer-btn hidden" id="timerCancelBtn" type="button" title="Taymerni bekor qilish">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Atrofda aylanuvchi 2 oldingi (-2, -1) va 3 keyingi (+1, +2, +3) kartochkalar -->
+    <div class="orbit-ring" id="carouselStage" aria-label="Atrofdagi navbatdagi qo’shiqlar"></div>
+  </section>
+
+  <!-- YAGONA BIRLASHGAN RO'YXAT: TREKLAR + YOUTUBE + YANDEX + ★ YOQTIRILGANLAR -->
+  <section class="library-card" aria-label="Umumiy kutubxona">
+    <div class="filter-bar" role="tablist">
+      <button class="pill active" data-filter="all">Barchasi (<span id="cntAll">0</span>)</button>
+      <button class="pill" data-filter="fav">★ Yoqtirilganlar (<span id="cntFav">0</span>)</button>
+      <button class="pill" data-filter="local">Treklar</button>
+      <button class="pill" data-filter="youtube">YouTube</button>
+      <button class="pill" data-filter="yandex">Yandex</button>
+    </div>
+
+    <div class="row">
+      <label class="btn btn-white">
+        <input type="file" id="files" accept="audio/*" multiple hidden>
+        <span>+ Fayl</span>
+      </label>
+      <input class="field" id="uniInput" type="search" placeholder="Ro’yxatdan izlash, YouTube’dan qidirish yoki havola qo’yish...">
+      <button class="btn btn-white" id="searchOnlineBtn">Qidirish</button>
+      <button class="btn" id="ymToggleBtn">Yandex ulash</button>
+      <button class="btn" id="clearBtn" title="Tozalash">✕</button>
+    </div>
+
+    <p class="msg hidden" id="statusMsg"></p>
+
+    <!-- Qidiruv natijalari uchun filtr -->
+    <div class="search-filter-bar hidden" id="searchFilterBar" aria-label="Qidiruv filtri">
+      <button class="sf-pill active" data-sf="all" type="button">Barchasi</button>
+      <button class="sf-pill" data-sf="exact" type="button">Aniq mos</button>
+      <button class="sf-pill" data-sf="youtube" type="button">YouTube</button>
+      <button class="sf-pill" data-sf="online" type="button">Audio</button>
+    </div>
+
+    <!-- Onlayn / YouTube qidiruv natijalari (yulduzcha bosib darhol saqlash mumkin) -->
+    <ul class="track-list hidden" id="searchResults"></ul>
+
+    <!-- YouTube video pleyer (faqat YouTube trek tanlanganda ochiladi) -->
+    <div class="yt-box hidden" id="ytBox">
+      <iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="YouTube"></iframe>
+    </div>
+
+    <!-- Yandex Music ulash / zaxira paneli (Yandex tugmasi bosilganda ochiladi) -->
+    <div class="ym-panel hidden" id="ymPanel">
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:13px;font-weight:600">Yandex Music — My Favorites</span>
+        <div class="row">
+          <button class="btn hidden" id="ymRefreshBtn">↻ Yangilash</button>
+          <button class="btn btn-white" id="ymDlServerBtn">⬇ Server (.bat)</button>
+        </div>
+      </div>
+      <p class="msg" id="ymMsg">To’liq uzunlikda tinglash uchun serverni (.bat) yuklab ishga tushiring.</p>
+      <div class="row hidden" id="ymTokenBox">
+        <input class="field" id="ymTokenInput" type="password" placeholder="Yandex token (y0_...) yoki #access_token=...">
+        <button class="btn btn-white" id="ymSaveTokenBtn">Ulash</button>
+      </div>
+      <iframe class="ym-iframe" id="ymFrame" allow="autoplay; encrypted-media; clipboard-write" referrerpolicy="no-referrer-when-downgrade" src="https://music.yandex.ru/iframe/playlist/2184411037/3" title="Yandex Music"></iframe>
+    </div>
+
+    <!-- HAMMASI BITTA RO'YXATDA (Lokal + YouTube + Yandex) -->
+    <ul class="track-list" id="ul"></ul>
+    <div class="empty-state" id="empty">
+      Ro’yxat bo’sh.<br>
+      <strong>+ Fayl</strong> bosing, qo’shiq nomini yozib <strong>Qidirish</strong> qiling yoki <strong>Yandex</strong> ni ulang — hammasi shu bitta ro’yxatda ko’rinadi.
+    </div>
+  </section>
+</main>
+
+<!-- Tozalash bo'limini tanlash oynasi -->
+<div class="modal-backdrop hidden" id="clearModal" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
+  <div class="modal-card">
+    <h3 class="modal-title" id="clearModalTitle">Nimani o’chirmoqchisiz?</h3>
+    <p class="modal-sub">Qaysi bo’limdagi qo’shiqlarni tozalashni tanlang:</p>
+    <div class="modal-actions">
+      <button class="modal-opt" id="clrLocalBtn" type="button"><span>Treklar (Lokal / Online)</span><span class="modal-cnt" id="clrCntLocal">0</span></button>
+      <button class="modal-opt" id="clrYtBtn" type="button"><span>YouTube qo’shiqlari</span><span class="modal-cnt" id="clrCntYt">0</span></button>
+      <button class="modal-opt" id="clrYmBtn" type="button"><span>Yandex qo’shiqlari</span><span class="modal-cnt" id="clrCntYm">0</span></button>
+      <button class="modal-opt danger" id="clrAllBtn" type="button"><span>Barchasini o’chirish</span><span class="modal-cnt" id="clrCntAll">0</span></button>
+    </div>
+    <button class="btn" id="clrCancelBtn" type="button" style="width:100%">Bekor qilish</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var isLocalhost = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  var tracks = [];
+  var idx = -1;
+  var activeFilter = 'all';
+  var shuffle = false;
+  var repeat = false;
+  var ytOn = false;
+  var favSet = new Set();
+
+  var parsedLyrics = [];
+  var activeLyricIdx = -1;
+  var lyricsReqId = 0;
+  var coverMode = 'vinyl'; /* 'vinyl' | 'lyrics' */
+  var playbackRate = 1.0;
+  var sleepTimerId = null;
+  var sleepRemainingSec = 0;
+
+  var a = new Audio();
+  a.volume = 0.85;
+  var seek = $('seek');
+  var vol = $('vol');
+  var ytf = $('ytFrame');
+
+  try {
+    var sf = JSON.parse(localStorage.getItem('minPlayerFavsV2') || '[]');
+    if (Array.isArray(sf)) sf.forEach(function (k) { favSet.add(k); });
+  } catch (e) {}
+
+  function setSliderVisual(el) {
+    var min = Number(el.min || 0), max = Number(el.max || 100), val = Number(el.value || 0);
+    el.style.setProperty('--val', (max > min ? ((val - min) / (max - min)) * 100 : 0) + '%');
+  }
+  setSliderVisual(seek);
+  setSliderVisual(vol);
+
+  var toastTm = null;
+  function showToast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTm);
+    toastTm = setTimeout(function () { el.classList.remove('show'); }, 2300);
+  }
+
+  function fmt(s) {
+    if (!isFinite(s) || s < 0) return '0:00';
+    var m = Math.floor(s / 60), x = Math.floor(s % 60);
+    return m + ':' + (x < 10 ? '0' : '') + x;
+  }
+
+  function splitTitleArtist(raw, fallbackArtist) {
+    var cleaned = String(raw || '').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+    var parts = cleaned.split(/\s+[-–—]\s+/);
+    if (parts.length >= 2) {
+      return { artist: parts[0].trim(), title: parts.slice(1).join(' - ').trim() };
+    }
+    return { artist: fallbackArtist || 'Trek', title: cleaned || 'Nomsiz trek' };
+  }
+
+  function trackKey(t) {
+    return t.uid || ((t.source || 'local') + '|' + (t.title || '') + '|' + (t.artist || '')).toLowerCase();
+  }
+
+  function isFav(t) { return t ? favSet.has(trackKey(t)) : false; }
+
+  function saveFavs() {
+    try { localStorage.setItem('minPlayerFavsV2', JSON.stringify(Array.from(favSet))); } catch (e) {}
+    saveCloudTracks();
+  }
+
+  /* YouTube va onlayn treklarni localStorage'da saqlash (sahifa yangilanganda yo'qolmasligi uchun) */
+  function saveCloudTracks() {
+    try {
+      var cloud = tracks.filter(function (t) {
+        return t.source === 'youtube' || t.source === 'online';
+      }).map(function (t) {
+        return {
+          uid: t.uid, source: t.source, title: t.title, artist: t.artist,
+          url: t.url || '', videoId: t.videoId || '', listId: t.listId || '',
+          dur: t.dur || 0, thumb: t.thumb || ''
+        };
+      });
+      localStorage.setItem('minPlayerCloudTracks', JSON.stringify(cloud));
+    } catch (e) {}
+  }
+
+  /* ================= INDEXEDDB (LOKAL FAYLLAR) ================= */
+  function openDB() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(); return; }
+      var req = indexedDB.open('MinimalPlayerDB', 1);
+      req.onupgradeneeded = function (e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains('tracks')) db.createObjectStore('tracks', { keyPath: 'id' });
+      };
+      req.onsuccess = function (e) { resolve(e.target.result); };
+      req.onerror = reject;
+    });
+  }
+  function dbPut(item) {
+    return openDB().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('tracks', 'readwrite');
+        tx.objectStore('tracks').put(item);
+        tx.oncomplete = res; tx.onerror = rej;
+      });
+    }).catch(function () {});
+  }
+  function dbGetAll() {
+    return openDB().then(function (db) {
+      return new Promise(function (res) {
+        var tx = db.transaction('tracks', 'readonly');
+        var req = tx.objectStore('tracks').getAll();
+        req.onsuccess = function () { res(req.result || []); };
+        req.onerror = function () { res([]); };
+      });
+    }).catch(function () { return []; });
+  }
+  function dbDelete(id) {
+    return openDB().then(function (db) {
+      var tx = db.transaction('tracks', 'readwrite');
+      tx.objectStore('tracks').delete(id);
+    }).catch(function () {});
+  }
+
+  /* ================= TARMOQ YORDAMCHILAR ================= */
+  function fetchJsonp(url, cbParam) {
+    cbParam = cbParam || 'callback';
+    return new Promise(function (resolve, reject) {
+      var cb = '__jp_' + Math.random().toString(36).slice(2);
+      var sc = document.createElement('script');
+      var tm = setTimeout(function () { done(); reject(new Error('Timeout')); }, 6500);
+      function done() {
+        clearTimeout(tm);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (sc.parentNode) sc.parentNode.removeChild(sc);
+      }
+      window[cb] = function (d) { done(); resolve(d); };
+      sc.onerror = function () { done(); reject(new Error('Error')); };
+      sc.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + cbParam + '=' + cb;
+      document.body.appendChild(sc);
+    });
+  }
+
+  function fetchJsonTimeout(url, ms) {
+    return new Promise(function (resolve, reject) {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var tm = setTimeout(function () { if (ctrl) ctrl.abort(); reject(new Error('Timeout')); }, ms || 5000);
+      fetch(url, ctrl ? { signal: ctrl.signal } : {})
+        .then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(resolve)
+        .catch(function (err) { clearTimeout(tm); reject(err); });
+    });
+  }
+
+  /* ================= 1-RASM USLUBI: SINXRON QO'SHIQ SO'ZLARI (LYRICS) ================= */
+  function lyricsKey(t) {
+    return 'minLyrics_' + ((t.artist || '') + '_' + (t.title || '')).toLowerCase().replace(/\s+/g, '_');
+  }
+
+  function parseLrc(text) {
+    var lines = String(text || '').split(/\r?\n/);
+    var timed = [], plain = [];
+    var re = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+    lines.forEach(function (raw) {
+      var matches = [];
+      var m;
+      re.lastIndex = 0;
+      while ((m = re.exec(raw)) !== null) matches.push(m);
+      var txt = raw.replace(re, '').trim();
+      if (!txt) return;
+      if (matches.length) {
+        matches.forEach(function (mm) {
+          var sec = parseInt(mm[1], 10) * 60 + parseInt(mm[2], 10) + (mm[3] ? parseInt(mm[3].padEnd(3, '0').slice(0, 3), 10) / 1000 : 0);
+          timed.push({ time: sec, text: txt });
+        });
+      } else {
+        plain.push({ time: null, text: txt });
+      }
+    });
+    if (timed.length) {
+      timed.sort(function (x, y) { return x.time - y.time; });
+      return timed;
+    }
+    return plain;
+  }
+
+  function renderLyrics() {
+    var box = $('lyricsLines');
+    box.innerHTML = '';
+    if (!parsedLyrics.length) {
+      var curT = idx >= 0 ? tracks[idx] : null;
+      var d = document.createElement('div');
+      d.className = 'lyric-current';
+      d.style.fontSize = '19px';
+      d.style.opacity = '0.75';
+      d.textContent = curT ? (curT.title + ' — matn topilmadi (✏️ orqali kiriting)') : 'Qo’shiq tanlang — so’zlari shu yerda chiqadi';
+      box.appendChild(d);
+      return;
+    }
+
+    var curIdx = activeLyricIdx >= 0 ? activeLyricIdx : 0;
+    if (curIdx > 0) {
+      var prevEl = document.createElement('div');
+      prevEl.className = 'lyric-prev';
+      prevEl.textContent = parsedLyrics[curIdx - 1].text;
+      prevEl.onclick = function () { seekToLyric(curIdx - 1); };
+      box.appendChild(prevEl);
+    }
+
+    var mainEl = document.createElement('div');
+    mainEl.className = 'lyric-current';
+    mainEl.textContent = parsedLyrics[curIdx].text;
+    box.appendChild(mainEl);
+
+    if (curIdx + 1 < parsedLyrics.length) {
+      var nextEl = document.createElement('div');
+      nextEl.className = 'lyric-next';
+      nextEl.textContent = parsedLyrics[curIdx + 1].text;
+      nextEl.onclick = function () { seekToLyric(curIdx + 1); };
+      box.appendChild(nextEl);
+    }
+  }
+
+  function setCoverMode(mode) {
+    coverMode = mode;
+    var showLyrics = (mode === 'lyrics');
+    $('vinylView').classList.toggle('hidden', showLyrics);
+    $('lyricsView').classList.toggle('hidden', !showLyrics);
+    $('aiLyricsBtn').classList.toggle('hidden', !showLyrics);
+    $('editLyricsBtn').classList.toggle('hidden', !showLyrics);
+    $('uploadCoverBtn').classList.toggle('hidden', showLyrics);
+    $('viewToggleBtn').textContent = showLyrics ? '💿 Plastinka' : '📝 So’zlar';
+    if (!showLyrics) $('lyricsEditor').classList.add('hidden');
+  }
+
+  $('viewToggleBtn').onclick = function () {
+    setCoverMode(coverMode === 'vinyl' ? 'lyrics' : 'vinyl');
+  };
+
+  /* ================= GEMINI AI ORQALI QO'SHIQ MATNINI TOPISH ================= */
+  function fetchWithBackoff(url, options, attempt) {
+    attempt = attempt || 0;
+    return fetch(url, options).then(function (res) {
+      if ((res.status === 429 || res.status >= 500) && attempt < 3) {
+        var delay = Math.pow(2, attempt) * 1000;
+        return new Promise(function (resolve) { setTimeout(resolve, delay); })
+          .then(function () { return fetchWithBackoff(url, options, attempt + 1); });
+      }
+      return res;
+    }).catch(function (err) {
+      if (attempt < 3) {
+        var delay = Math.pow(2, attempt) * 1000;
+        return new Promise(function (resolve) { setTimeout(resolve, delay); })
+          .then(function () { return fetchWithBackoff(url, options, attempt + 1); });
+      }
+      throw err;
+    });
+  }
+
+  function fetchLyricsWithAI(t, reqId, forceRefresh) {
+    if (!t) return;
+    var aiBtn = $('aiLyricsBtn');
+    if (aiBtn) {
+      aiBtn.disabled = true;
+      aiBtn.textContent = '✨ ...';
+    }
+    $('lyricsLines').innerHTML = '<div class="lyric-prev">✨ AI qo’shiq so’zlarini qidirmoqda...</div>';
+
+    var cleanTitle = (t.title || '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/\b(official|audio|video|lyrics|hq|hd|music)\b/gi, '').trim();
+    var cleanArtist = (t.artist || '').replace(/Lokal trek|Trek|YouTube|Audius|Deezer|Yandex Music/gi, '').trim();
+    var query = (cleanArtist ? cleanArtist + ' - ' : '') + cleanTitle;
+
+    var apiKey = '';
+    var apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=' + apiKey;
+    var payload = {
+      contents: [{
+        parts: [{
+          text: 'Find the accurate, complete lyrics for the song: "' + query + '". Return ONLY the lyrics lines in the original language, separated by newlines. No explanations, no title header, no markdown.'
+        }]
+      }],
+      tools: [{ google_search: {} }],
+      systemInstruction: {
+        parts: [{
+          text: 'You are a precise song lyrics finder. Use Google Search to locate the exact song lyrics in the original language (Uzbek, Russian, English, Turkish, etc.). Output ONLY the lyrics lines without commentary, links, or markdown formatting. If lyrics truly cannot be found, reply with NOT_FOUND.'
+        }]
+      }
+    };
+
+    fetchWithBackoff(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (reqId !== lyricsReqId) return;
+      var txt = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
+        ? data.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('\n').trim()
+        : '';
+      txt = txt.replace(/^```[a-z]*\n?/i, '').replace(/```$/i, '').trim();
+
+      if (!txt || /NOT_FOUND/i.test(txt)) {
+        parsedLyrics = [];
+        renderLyrics();
+        if (forceRefresh) showToast('AI ham bu qo’shiq matnini topa olmadi');
+        return;
+      }
+
+      try { localStorage.setItem(lyricsKey(t), txt); } catch (e) {}
+      parsedLyrics = parseLrc(txt);
+      activeLyricIdx = 0;
+      renderLyrics();
+      if (forceRefresh) showToast('✨ AI qo’shiq matnini topdi');
+    }).catch(function () {
+      if (reqId !== lyricsReqId) return;
+      parsedLyrics = [];
+      renderLyrics();
+      if (forceRefresh) showToast('AI ulanishida xatolik yuz berdi');
+    }).finally(function () {
+      if (aiBtn) {
+        aiBtn.disabled = false;
+        aiBtn.textContent = '✨ AI';
+      }
+    });
+  }
+
+  $('aiLyricsBtn').onclick = function () {
+    if (idx < 0 || !tracks[idx]) { showToast('Avval qo’shiq tanlang'); return; }
+    setCoverMode('lyrics');
+    fetchLyricsWithAI(tracks[idx], ++lyricsReqId, true);
+  };
+
+  function seekToLyric(li) {
+    if (!parsedLyrics[li] || parsedLyrics[li].time === null || !a.duration) return;
+    a.currentTime = parsedLyrics[li].time;
+    syncLyrics(a.currentTime);
+  }
+
+  function syncLyrics(curSec) {
+    if (!parsedLyrics.length) return;
+    var nextIdx = 0;
+    if (parsedLyrics[0].time !== null) {
+      nextIdx = -1;
+      for (var i = 0; i < parsedLyrics.length; i++) {
+        if (curSec >= parsedLyrics[i].time) nextIdx = i;
+        else break;
+      }
+      if (nextIdx < 0) nextIdx = 0;
+    } else if (a.duration > 0) {
+      nextIdx = Math.min(parsedLyrics.length - 1, Math.floor((curSec / a.duration) * parsedLyrics.length));
+    }
+    if (nextIdx !== activeLyricIdx) {
+      activeLyricIdx = nextIdx;
+      renderLyrics();
+    }
+  }
+
+  function loadLyricsFor(t) {
+    var reqId = ++lyricsReqId;
+    parsedLyrics = [];
+    activeLyricIdx = -1;
+    $('lyricsLines').innerHTML = '<div class="lyric-prev">So’zlar qidirilmoqda...</div>';
+
+    try {
+      var saved = localStorage.getItem(lyricsKey(t));
+      if (saved) {
+        parsedLyrics = parseLrc(saved);
+        activeLyricIdx = 0;
+        renderLyrics();
+        return;
+      }
+    } catch (e) {}
+
+    var cleanTitle = (t.title || '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/\b(official|audio|video|lyrics|hq|hd)\b/gi, '').trim();
+    var cleanArtist = (t.artist || '').replace(/Lokal audio|Trek|YouTube|Audius/gi, '').trim();
+    var q = (cleanArtist ? cleanArtist + ' ' : '') + cleanTitle;
+
+    fetchJsonTimeout('https://lrclib.net/api/search?q=' + encodeURIComponent(q), 5500)
+      .then(function (data) {
+        if (reqId !== lyricsReqId) return;
+        if (Array.isArray(data) && data.length) {
+          var best = data.find(function (x) { return x.syncedLyrics; }) || data.find(function (x) { return x.plainLyrics; });
+          if (best && (best.syncedLyrics || best.plainLyrics)) {
+            parsedLyrics = parseLrc(best.syncedLyrics || best.plainLyrics);
+            activeLyricIdx = 0;
+            renderLyrics();
+            return;
+          }
+        }
+        if (cleanArtist && cleanTitle) {
+          return fetchJsonTimeout('https://api.lyrics.ovh/v1/' + encodeURIComponent(cleanArtist) + '/' + encodeURIComponent(cleanTitle), 5000)
+            .then(function (ovh) {
+              if (reqId !== lyricsReqId) return;
+              if (ovh && ovh.lyrics) {
+                parsedLyrics = parseLrc(ovh.lyrics);
+                activeLyricIdx = 0;
+                renderLyrics();
+              } else {
+                fetchLyricsWithAI(t, reqId, false);
+              }
+            });
+        }
+        fetchLyricsWithAI(t, reqId, false);
+      })
+      .catch(function () {
+        if (reqId !== lyricsReqId) return;
+        fetchLyricsWithAI(t, reqId, false);
+      });
+  }
+
+  $('editLyricsBtn').onclick = function () {
+    if (idx < 0 || !tracks[idx]) { showToast('Avval qo’shiq tanlang'); return; }
+    var ed = $('lyricsEditor');
+    var willOpen = ed.classList.contains('hidden');
+    ed.classList.toggle('hidden', !willOpen);
+    if (willOpen) {
+      try { $('lyricsInput').value = localStorage.getItem(lyricsKey(tracks[idx])) || ''; } catch (e) {}
+    }
+  };
+  $('cancelLyricsBtn').onclick = function () { $('lyricsEditor').classList.add('hidden'); };
+  $('saveLyricsBtn').onclick = function () {
+    if (idx < 0 || !tracks[idx]) return;
+    var val = $('lyricsInput').value.trim();
+    try {
+      if (val) localStorage.setItem(lyricsKey(tracks[idx]), val);
+      else localStorage.removeItem(lyricsKey(tracks[idx]));
+    } catch (e) {}
+    parsedLyrics = parseLrc(val);
+    activeLyricIdx = 0;
+    renderLyrics();
+    $('lyricsEditor').classList.add('hidden');
+    showToast('Qo’shiq matni saqlandi');
+  };
+
+  /* ================= 2-RASM USLUBI: 3D KARUSEL (2 OLDINGI + JORIY + 2 KEYINGI) ================= */
+  /* ================= ATROFDA AYLANUVCHI 2 OLDINGI VA 3 KEYINGI KARTOCHKALAR ================= */
+  function getPlayablePool() {
+    if (activeFilter === 'fav') return tracks.filter(isFav);
+    if (activeFilter === 'local') return tracks.filter(function (t) { return t.source === 'local' || t.source === 'online'; });
+    if (activeFilter === 'youtube') return tracks.filter(function (t) { return t.source === 'youtube'; });
+    if (activeFilter === 'yandex') return tracks.filter(function (t) { return t.source === 'yandex'; });
+    return tracks;
+  }
+
+  function renderCarousel() {
+    var stage = $('carouselStage');
+    stage.innerHTML = '';
+    var pool = getPlayablePool();
+    if (pool.length <= 1) return;
+
+    var curTrack = idx >= 0 ? tracks[idx] : null;
+    var pIdx = curTrack ? pool.indexOf(curTrack) : 0;
+    if (pIdx < 0) pIdx = 0;
+
+    /* 2 ta oldingi (-2, -1) va 3 ta keyingi (+1, +2, +3) markaziy pleyer atrofida */
+    var offsets = pool.length >= 6 ? [-2, -1, 1, 2, 3]
+      : pool.length === 5 ? [-2, -1, 1, 2]
+      : pool.length === 4 ? [-1, 1, 2]
+      : pool.length === 3 ? [-1, 1]
+      : [1];
+
+    offsets.forEach(function (off) {
+      var targetPoolIdx = (pIdx + off + pool.length) % pool.length;
+      var t = pool[targetPoolIdx];
+      var globalIdx = tracks.indexOf(t);
+
+      var card = document.createElement('div');
+      card.className = 'c-card pos-' + off;
+
+      var cov = document.createElement('div');
+      cov.className = 'c-cover';
+      if (t.thumb) {
+        var im = document.createElement('img');
+        im.src = t.thumb;
+        im.alt = '';
+        cov.appendChild(im);
+      } else {
+        cov.innerHTML = '<svg width="30" height="30" viewBox="0 0 48 48" fill="none" style="color:#636366"><path d="M19 34V14.5L36 11V30" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="14.5" cy="34" r="4.5" fill="currentColor"/><circle cx="31.5" cy="30" r="4.5" fill="currentColor"/></svg>';
+      }
+
+      var tag = document.createElement('span');
+      tag.className = 'c-pos-tag';
+      tag.textContent = off < 0 ? off : '+' + off;
+      cov.appendChild(tag);
+
+      if (isFav(t)) {
+        var st = document.createElement('span');
+        st.className = 'c-star-tag';
+        st.textContent = '★';
+        cov.appendChild(st);
+      }
+
+      var nm = document.createElement('div');
+      nm.className = 'c-name';
+      nm.textContent = t.title;
+      var sb = document.createElement('div');
+      sb.className = 'c-sub';
+      sb.textContent = t.artist;
+
+      card.appendChild(cov);
+      card.appendChild(nm);
+      card.appendChild(sb);
+      card.onclick = function () { loadTrack(globalIdx, true); };
+      stage.appendChild(card);
+    });
+  }
+
+  /* ================= UMUMIY RO'YXAT VA FILTRLAR ================= */
+  function sourceLabel(src) {
+    if (src === 'youtube') return { text: 'YouTube', cls: 'yt' };
+    if (src === 'yandex') return { text: 'Yandex', cls: 'ym' };
+    if (src === 'online') return { text: 'Online', cls: 'loc' };
+    return { text: 'Trek', cls: 'loc' };
+  }
+
+  function updateFavCounts() {
+    $('cntAll').textContent = tracks.length;
+    $('cntFav').textContent = tracks.filter(isFav).length;
+    var cur = idx >= 0 ? tracks[idx] : null;
+    var liked = isFav(cur);
+    $('favBtn').classList.toggle('starred', liked);
+    $('favBtn').classList.toggle('dim', !liked);
+  }
+
+  function renderList() {
+    var ul = $('ul');
+    var q = $('uniInput').value.toLowerCase().trim();
+    ul.innerHTML = '';
+    updateFavCounts();
+
+    var pool = getPlayablePool();
+    var shown = 0;
+
+    pool.forEach(function (t) {
+      if (q && (t.title + ' ' + t.artist).toLowerCase().indexOf(q) < 0) return;
+      shown++;
+      var globalIdx = tracks.indexOf(t);
+      var li = document.createElement('li');
+      if (globalIdx === idx) li.className = 'cur';
+
+      var img = document.createElement('img');
+      img.className = 't-thumb';
+      img.src = t.thumb || 'https://placehold.co/76x76/1f1f23/8e8e93?text=%E2%99%AA';
+      img.alt = '';
+
+      var info = document.createElement('div');
+      info.className = 't-info';
+      var tn = document.createElement('div');
+      tn.className = 't-name';
+      tn.textContent = t.title;
+
+      var tm = document.createElement('div');
+      tm.className = 't-meta';
+      var sl = sourceLabel(t.source);
+      var sb = document.createElement('span');
+      sb.className = 'src-badge ' + sl.cls;
+      sb.textContent = sl.text;
+      var artSpan = document.createElement('span');
+      artSpan.textContent = t.artist;
+      tm.appendChild(sb);
+      tm.appendChild(artSpan);
+
+      info.appendChild(tn);
+      info.appendChild(tm);
+
+      var dur = document.createElement('span');
+      dur.className = 't-dur';
+      dur.textContent = t.dur ? fmt(t.dur) : '';
+
+      var star = document.createElement('button');
+      var liked = isFav(t);
+      star.className = 'star-btn' + (liked ? ' on' : '');
+      star.textContent = liked ? '★' : '☆';
+      star.title = liked ? 'Yoqtirilganlardan olish' : 'Yoqtirilganlarga qo’shish';
+      star.onclick = function (e) {
+        e.stopPropagation();
+        toggleFavTrack(t);
+      };
+
+      var del = document.createElement('button');
+      del.className = 'del-btn';
+      del.textContent = '✕';
+      del.onclick = function (e) { e.stopPropagation(); removeTrack(globalIdx); };
+
+      li.onclick = function () { loadTrack(globalIdx, true); };
+      li.appendChild(img);
+      li.appendChild(info);
+      li.appendChild(dur);
+      li.appendChild(star);
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+
+    $('empty').classList.toggle('hidden', shown > 0);
+    if (tracks.length > 0 && shown === 0) {
+      $('empty').textContent = activeFilter === 'fav'
+        ? 'Hali yoqtirilgan qo’shiq yo’q. Istalgan trek, YouTube yoki Yandex qo’shig’iga ☆ bosing.'
+        : 'Ushbu bo’limda mos qo’shiq topilmadi.';
+    }
+    renderCarousel();
+  }
+
+  function toggleFavTrack(t) {
+    var k = trackKey(t);
+    if (favSet.has(k)) {
+      favSet.delete(k);
+      showToast('Yoqtirilganlardan olib tashlandi');
+    } else {
+      favSet.add(k);
+      showToast('★ Yoqtirilganlarga qo’shildi');
+    }
+    saveFavs();
+    renderList();
+  }
+
+  /* Filtr tugmalari */
+  document.querySelectorAll('.filter-bar .pill').forEach(function (btn) {
+    btn.onclick = function () {
+      activeFilter = btn.getAttribute('data-filter') || 'all';
+      document.querySelectorAll('.filter-bar .pill').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      renderList();
+    };
+  });
+
+  function setPlayingUI(playing) {
+    $('iconPlay').classList.toggle('hidden', !!playing);
+    $('iconPause').classList.toggle('hidden', !playing);
+    $('waveform').classList.toggle('playing', !!playing);
+    $('vinylDisc').classList.toggle('spin', !!playing);
+  }
+
+  function updateCoverUI(url, source) {
+    var img = $('coverImg');
+    var svg = $('vinylSvg');
+    var badge = $('sourceBadge');
+    if (url) {
+      img.src = url;
+      img.classList.remove('hidden');
+      svg.classList.add('hidden');
+    } else {
+      img.removeAttribute('src');
+      img.classList.add('hidden');
+      svg.classList.remove('hidden');
+    }
+    if (source) {
+      badge.textContent = sourceLabel(source).text;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  function ytCmd(func, args) {
+    try {
+      if (ytf && ytf.contentWindow) {
+        ytf.contentWindow.postMessage(JSON.stringify({
+          event: 'command',
+          func: func,
+          args: args || []
+        }), '*');
+      }
+    } catch (e) {}
+  }
+
+  function ytListen() {
+    try {
+      if (ytf && ytf.contentWindow) {
+        ytf.contentWindow.postMessage(JSON.stringify({
+          event: 'listening',
+          id: 1,
+          channel: 'widget'
+        }), '*');
+      }
+    } catch (e) {}
+  }
+
+  if (ytf) {
+    ytf.onload = function () {
+      ytListen();
+      setTimeout(ytListen, 600);
+      setTimeout(ytListen, 1500);
+    };
+  }
+
+  var ymFrameBaseSrc = 'https://music.yandex.ru/iframe/playlist/2184411037/3';
+  var ymIframeActive = false;
+  var ymIgnoreMsgUntil = 0;
+
+  function stopYandexIframe() {
+    var f = $('ymFrame');
+    if (!f || !ymIframeActive) return;
+    ymIframeActive = false;
+    ymIgnoreMsgUntil = Date.now() + 3500;
+    try {
+      if (document.activeElement === f) window.focus();
+      f.src = ymFrameBaseSrc;
+    } catch (e) {}
+  }
+
+  function pauseYouTube(clearFrame) {
+    ytOn = false;
+    ytCmd('pauseVideo');
+    if (clearFrame && ytf && ytf.src && ytf.src !== 'about:blank') {
+      try { ytf.src = 'about:blank'; } catch (e) {}
+    }
+  }
+
+  /* Bir vaqtda faqat 1 ta manba (Audio / YouTube / Yandex vidjet) ijro etilishini ta'minlash */
+  function pauseAllExcept(activeSource) {
+    if (activeSource !== 'audio' && !a.paused) {
+      a.pause();
+    }
+    if (activeSource !== 'youtube') {
+      pauseYouTube(activeSource === 'audio');
+    }
+    if (activeSource !== 'yandexIframe') {
+      stopYandexIframe();
+    }
+    if (activeSource === 'yandexIframe') {
+      setPlayingUI(false);
+    }
+  }
+
+  /* Yandex yoki YouTube iframe ichiga bosilganda boshqa pleyerlarni darhol to'xtatish */
+  window.addEventListener('blur', function () {
+    setTimeout(function () {
+      var act = document.activeElement;
+      if (act && act.id === 'ymFrame' && !$('ymPanel').classList.contains('hidden') && !$('ymFrame').classList.contains('hidden')) {
+        ymIframeActive = true;
+        pauseAllExcept('yandexIframe');
+      } else if (act && act.id === 'ytFrame' && !$('ytBox').classList.contains('hidden')) {
+        pauseAllExcept('youtube');
+      }
+    }, 0);
+  });
+
+  window.addEventListener('message', function (e) {
+    if (e.origin && e.origin.indexOf('music.yandex.') >= 0) {
+      /* Yandex iframe qayta yuklanganda yoki yashirin turganda keladigan texnik xabarlarni o'tkazib yuborish */
+      if ($('ymPanel').classList.contains('hidden') || $('ymFrame').classList.contains('hidden') || Date.now() < ymIgnoreMsgUntil) {
+        return;
+      }
+      var rawYm = typeof e.data === 'string' ? e.data : JSON.stringify(e.data || '');
+      if (/"play"|playing|playerState":\s*1/i.test(rawYm) && !/pause|stop|resize|height|ready/i.test(rawYm)) {
+        ymIframeActive = true;
+        pauseAllExcept('yandexIframe');
+      }
+      return;
+    }
+    if (e.origin !== 'https://www.youtube.com' && e.origin !== 'https://www.youtube-nocookie.com') return;
+    var d; try { d = JSON.parse(e.data); } catch (err) { return; }
+    var s = d.event === 'onStateChange' ? d.info : (d.info && typeof d.info.playerState === 'number' ? d.info.playerState : null);
+    if (s !== null) {
+      var isCurYt = (idx >= 0 && tracks[idx] && tracks[idx].source === 'youtube');
+      if (s === 1) {
+        ytOn = true;
+        pauseAllExcept('youtube');
+        setPlayingUI(true);
+      } else if (isCurYt) {
+        ytOn = (s === 3);
+        if (s === 0) step(1);
+        setPlayingUI(ytOn);
+      }
+    }
+  });
+
+  function safePlay() {
+    if (!a.src) return;
+    var p = a.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        setPlayingUI(false);
+        showToast('Ijro etish uchun ▶ tugmasini bosing');
+      });
+    }
+  }
+
+  function loadTrack(i, go) {
+    if (i < 0 || i >= tracks.length) return;
+    idx = i;
+    var t = tracks[i];
+    $('title').textContent = t.title;
+    $('subtitle').textContent = t.artist;
+    updateCoverUI(t.thumb || '', t.source);
+    $('cur').textContent = '0:00';
+    $('rem').textContent = t.dur ? '-' + fmt(t.dur) : '-0:00';
+    seek.value = 0;
+    setSliderVisual(seek);
+    loadLyricsFor(t);
+
+    if (t.source === 'youtube') {
+      pauseAllExcept('youtube');
+      a.removeAttribute('src');
+      ytf.src = 'https://www.youtube.com/embed/' +
+        (t.videoId ? encodeURIComponent(t.videoId) : 'videoseries') +
+        '?enablejsapi=1&playsinline=1&rel=0' + (go ? '&autoplay=1' : '') +
+        (t.listId ? '&list=' + encodeURIComponent(t.listId) : '');
+      $('ytBox').classList.remove('hidden');
+      ytOn = !!go;
+      setPlayingUI(!!go);
+    } else {
+      pauseAllExcept('audio');
+      $('ytBox').classList.add('hidden');
+      a.pause();
+      a.src = t.url;
+      a.playbackRate = playbackRate;
+      if (go) safePlay();
+      setPlayingUI(!!go);
+    }
+    renderList();
+  }
+
+  function removeTrack(i) {
+    var t = tracks[i];
+    if (t && t.isLocalBlob) { try { URL.revokeObjectURL(t.url); } catch (e) {} }
+    if (t && t.id && String(t.id).indexOf('loc_') === 0) dbDelete(t.id);
+    tracks.splice(i, 1);
+    saveCloudTracks();
+
+    if (!tracks.length) {
+      a.pause(); a.removeAttribute('src'); pauseYouTube();
+      $('ytBox').classList.add('hidden');
+      idx = -1;
+      $('title').textContent = 'Qo’shiq tanlanmagan';
+      $('subtitle').textContent = 'Pastdan qo’shiq qo’shing yoki qidiring';
+      updateCoverUI('', '');
+      parsedLyrics = []; renderLyrics();
+      setPlayingUI(false);
+    } else if (i === idx) {
+      loadTrack(Math.min(i, tracks.length - 1), false);
+    } else if (i < idx) {
+      idx--;
+    }
+    renderList();
+  }
+
+  function step(dir) {
+    var pool = getPlayablePool();
+    if (!pool.length) return;
+    var curT = idx >= 0 ? tracks[idx] : null;
+    var pIdx = curT ? pool.indexOf(curT) : 0;
+    if (pIdx < 0) pIdx = 0;
+
+    var nextPoolIdx;
+    if (shuffle && pool.length > 1) {
+      var r;
+      do { r = Math.floor(Math.random() * pool.length); } while (r === pIdx);
+      nextPoolIdx = r;
+    } else {
+      nextPoolIdx = (pIdx + dir + pool.length) % pool.length;
+    }
+    loadTrack(tracks.indexOf(pool[nextPoolIdx]), true);
+  }
+
+  /* Boshqaruv tugmalari */
+  $('playBtn').onclick = function () {
+    if (idx < 0 || !tracks[idx]) return;
+    var t = tracks[idx];
+    if (t.source === 'youtube') {
+      if (ytOn) { pauseYouTube(); setPlayingUI(false); }
+      else { pauseAllExcept('youtube'); ytOn = true; ytCmd('playVideo'); setPlayingUI(true); }
+      return;
+    }
+    if (a.paused) { pauseAllExcept('audio'); if (!a.src) a.src = t.url; safePlay(); }
+    else a.pause();
+  };
+
+  $('prevBtn').onclick = function () {
+    if (a.currentTime > 3) { a.currentTime = 0; return; }
+    step(-1);
+  };
+  $('nextBtn').onclick = function () { step(1); };
+  $('favBtn').onclick = function () { if (idx >= 0 && tracks[idx]) toggleFavTrack(tracks[idx]); };
+  $('shufBtn').onclick = function () { shuffle = !shuffle; $('shufBtn').classList.toggle('on', shuffle); $('shufBtn').classList.toggle('dim', !shuffle); };
+  $('repBtn').onclick = function () { repeat = !repeat; $('repBtn').classList.toggle('on', repeat); $('repBtn').classList.toggle('dim', !repeat); };
+
+  vol.oninput = function () { a.volume = vol.value; setSliderVisual(vol); };
+  seek.oninput = function () { setSliderVisual(seek); if (a.duration) a.currentTime = (seek.value / 100) * a.duration; };
+
+  /* ================= GRAMMOFON TAYOQCHASI BILAN IJRO TEZLIGINI BOSHQARISH ================= */
+  var ARM_PIVOT_X = 274;
+  var ARM_PIVOT_Y = 48;
+  var ARM_MIN_DEG = 0;   /* 0.50x (tashqi chet) */
+  var ARM_MAX_DEG = 56;  /* 2.00x (ichki qism) */
+  var armDragging = false;
+
+  function rateToDeg(rate) {
+    var clamped = Math.max(0.5, Math.min(2.0, rate));
+    return ARM_MIN_DEG + ((clamped - 0.5) / 1.5) * (ARM_MAX_DEG - ARM_MIN_DEG);
+  }
+
+  function degToRate(deg) {
+    var clamped = Math.max(ARM_MIN_DEG, Math.min(ARM_MAX_DEG, deg));
+    var raw = 0.5 + ((clamped - ARM_MIN_DEG) / (ARM_MAX_DEG - ARM_MIN_DEG)) * 1.5;
+    return Math.round(raw * 20) / 20; /* 0.05 qadam */
+  }
+
+  function applyPlaybackRate(rate, silent) {
+    playbackRate = Math.max(0.5, Math.min(2.0, Number(rate) || 1.0));
+    a.playbackRate = playbackRate;
+
+    /* YouTube uchun eng yaqin standart tezlik */
+    if (ytOn) {
+      var ytRates = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+      var closest = ytRates.reduce(function (prev, curr) {
+        return Math.abs(curr - playbackRate) < Math.abs(prev - playbackRate) ? curr : prev;
+      });
+      ytCmd('setPlaybackRate', [closest]);
+    }
+
+    var deg = rateToDeg(playbackRate);
+    var armEl = $('tonearmArm');
+    if (armEl) armEl.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+
+    var discEl = $('vinylDisc');
+    if (discEl) discEl.style.setProperty('--spin-dur', (7.5 / playbackRate).toFixed(2) + 's');
+
+    var pill = $('speedPill');
+    if (pill) pill.textContent = playbackRate.toFixed(2) + 'x';
+    if (!silent) showToast('Tezlik: ' + playbackRate.toFixed(2) + 'x');
+  }
+
+  function updateArmFromPointer(clientX, clientY) {
+    var svg = $('tonearmSvg');
+    if (!svg) return;
+    var rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var x = ((clientX - rect.left) / rect.width) * 320;
+    var y = ((clientY - rect.top) / rect.height) * 320;
+
+    var dx = x - ARM_PIVOT_X;
+    var dy = y - ARM_PIVOT_Y;
+    /* Pastga yo'nalish (dx=0, dy>0) 0 gradus, chapga burilganda musbat gradus */
+    var angleRad = Math.atan2(-dx, dy);
+    var angleDeg = (angleRad * 180) / Math.PI;
+    applyPlaybackRate(degToRate(angleDeg), true);
+  }
+
+  function startArmDrag(e) {
+    e.preventDefault();
+    armDragging = true;
+    var armEl = $('tonearmArm');
+    if (armEl) armEl.classList.add('dragging');
+    updateArmFromPointer(e.clientX, e.clientY);
+  }
+
+  var armHandle = $('tonearmHandle');
+  var armRailHit = $('tonearmRailHit');
+  if (armHandle) armHandle.addEventListener('pointerdown', startArmDrag);
+  if (armRailHit) armRailHit.addEventListener('pointerdown', startArmDrag);
+
+  window.addEventListener('pointermove', function (e) {
+    if (!armDragging) return;
+    updateArmFromPointer(e.clientX, e.clientY);
+  });
+
+  window.addEventListener('pointerup', function () {
+    if (!armDragging) return;
+    armDragging = false;
+    var armEl = $('tonearmArm');
+    if (armEl) armEl.classList.remove('dragging');
+    showToast('Ijro tezligi: ' + playbackRate.toFixed(2) + 'x');
+  });
+
+  if ($('speedPill')) {
+    $('speedPill').onclick = function () {
+      applyPlaybackRate(1.0, false);
+    };
+  }
+  applyPlaybackRate(1.0, true);
+
+  /* ================= QO'LDA MINUT KIRITILADIGAN UYQU TAYMERI ================= */
+  function fmtTimer(sec) {
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    if (h > 0) return h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function clearSleepTimer(silent) {
+    if (sleepTimerId) {
+      clearInterval(sleepTimerId);
+      sleepTimerId = null;
+    }
+    sleepRemainingSec = 0;
+    $('timerLabel').textContent = '⏱️ Taymer';
+    $('timerLabel').classList.remove('active');
+    $('timerStartBtn').textContent = 'Yoqish';
+    $('timerStartBtn').classList.remove('active');
+    $('timerCancelBtn').classList.add('hidden');
+    if (!silent) showToast('Taymer bekor qilindi');
+  }
+
+  function startSleepTimer() {
+    var raw = Number($('timerMinInput').value);
+    if (!isFinite(raw) || raw <= 0) {
+      showToast('Iltimos, minutni kiriting (masalan: 15)');
+      return;
+    }
+    if (sleepTimerId) clearInterval(sleepTimerId);
+    sleepRemainingSec = Math.round(raw * 60);
+    $('timerLabel').classList.add('active');
+    $('timerLabel').textContent = '⏱️ ' + fmtTimer(sleepRemainingSec);
+    $('timerStartBtn').textContent = 'Yangilash';
+    $('timerStartBtn').classList.add('active');
+    $('timerCancelBtn').classList.remove('hidden');
+    showToast('⏱️ Taymer ' + raw + ' daqiqaga o’rnatildi');
+
+    sleepTimerId = setInterval(function () {
+      sleepRemainingSec--;
+      if (sleepRemainingSec <= 0) {
+        clearSleepTimer(true);
+        if (!a.paused) a.pause();
+        pauseYouTube(false);
+        stopYandexIframe();
+        setPlayingUI(false);
+        showToast('⏱️ Taymer tugadi — musiqa to’xtatildi');
+      } else {
+        $('timerLabel').textContent = '⏱️ ' + fmtTimer(sleepRemainingSec);
+      }
+    }, 1000);
+  }
+
+  $('timerStartBtn').onclick = startSleepTimer;
+  $('timerCancelBtn').onclick = function () { clearSleepTimer(false); };
+  $('timerMinInput').onkeydown = function (e) { if (e.key === 'Enter') startSleepTimer(); };
+
+  a.onplay = function () { a.playbackRate = playbackRate; pauseAllExcept('audio'); setPlayingUI(true); };
+  a.onpause = function () { if (!ytOn) setPlayingUI(false); };
+  a.ontimeupdate = function () {
+    $('cur').textContent = fmt(a.currentTime);
+    if (a.duration) {
+      $('rem').textContent = '-' + fmt(Math.max(0, a.duration - a.currentTime));
+      seek.value = (a.currentTime / a.duration) * 100;
+      setSliderVisual(seek);
+    }
+    syncLyrics(a.currentTime);
+  };
+  a.onended = function () {
+    if (repeat && tracks.length === 1) {
+      a.currentTime = 0;
+      safePlay();
+    } else if (repeat || shuffle || tracks.length > 1) {
+      step(1);
+    } else {
+      setPlayingUI(false);
+    }
+  };
+  a.onerror = function () {
+    setPlayingUI(false);
+    if (idx >= 0 && tracks[idx]) {
+      showToast('Audio fayl yoki oqim ochilmadi');
+    }
+  };
+
+  /* ================= FAYL QO'SHISH, MUQOVA ALMASHTIRISH VA DRAG-DROP ================= */
+  function addFiles(list) {
+    var added = false;
+    var arr = Array.prototype.slice.call(list || []);
+    arr.forEach(function (f, fi) {
+      if (f.type.indexOf('audio') !== 0 && !/\.(mp3|m4a|wav|ogg|flac|aac|opus|wma|webm)$/i.test(f.name)) return;
+      var id = 'loc_' + Date.now() + '_' + fi + '_' + Math.random().toString(36).slice(2, 5);
+      var meta = splitTitleArtist(f.name, 'Lokal trek');
+      var url = URL.createObjectURL(f);
+      var t = { id: id, uid: id, source: 'local', title: meta.title, artist: meta.artist, url: url, dur: 0, isLocalBlob: true, thumb: '' };
+      tracks.push(t);
+      added = true;
+
+      var p = new Audio();
+      p.preload = 'metadata';
+      p.onerror = function () {};
+      p.src = url;
+      p.onloadedmetadata = function () { t.dur = p.duration; renderList(); };
+
+      if (typeof f.arrayBuffer === 'function') {
+        f.arrayBuffer().then(function (buf) {
+          dbPut({ id: id, title: t.title, artist: t.artist, buffer: buf, mimeType: f.type || 'audio/mpeg' });
+        }).catch(function () {});
+      }
+    });
+    renderList();
+    if (added && idx < 0 && tracks.length) loadTrack(0, false);
+    if (added) showToast('Qo’shiqlar ro’yxatga qo’shildi');
+  }
+
+  $('files').onchange = function (e) { addFiles(e.target.files); e.target.value = ''; };
+
+  var customCoverUrl = '';
+  if ($('coverFile')) {
+    $('coverFile').onchange = function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (customCoverUrl) { try { URL.revokeObjectURL(customCoverUrl); } catch (err) {} }
+      customCoverUrl = URL.createObjectURL(f);
+      updateCoverUI(customCoverUrl, idx >= 0 && tracks[idx] ? tracks[idx].source : '');
+      e.target.value = '';
+    };
+  }
+
+  ['dragover', 'dragenter'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      e.preventDefault();
+      if ($('playerCard')) $('playerCard').classList.add('drag-over');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      if ($('playerCard')) $('playerCard').classList.remove('drag-over');
+    });
+  });
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      addFiles(e.dataTransfer.files);
+    }
+  });
+
+  /* ================= TANLAB O'CHIRISH (TOZALASH) MODALI ================= */
+  function openClearModal() {
+    if (!tracks.length) { showToast('Ro’yxat allaqachon bo’sh'); return; }
+    var cLoc = tracks.filter(function (t) { return t.source === 'local' || t.source === 'online'; }).length;
+    var cYt = tracks.filter(function (t) { return t.source === 'youtube'; }).length;
+    var cYm = tracks.filter(function (t) { return t.source === 'yandex'; }).length;
+    $('clrCntLocal').textContent = cLoc;
+    $('clrCntYt').textContent = cYt;
+    $('clrCntYm').textContent = cYm;
+    $('clrCntAll').textContent = tracks.length;
+    $('clrLocalBtn').disabled = cLoc === 0;
+    $('clrYtBtn').disabled = cYt === 0;
+    $('clrYmBtn').disabled = cYm === 0;
+    $('clearModal').classList.remove('hidden');
+  }
+
+  function closeClearModal() { $('clearModal').classList.add('hidden'); }
+
+  function clearByCategory(cat) {
+    var curTrack = idx >= 0 ? tracks[idx] : null;
+    var kept = [];
+    var removedCount = 0;
+
+    tracks.forEach(function (t) {
+      var match = (cat === 'all') ||
+        (cat === 'local' && (t.source === 'local' || t.source === 'online')) ||
+        (cat === 'youtube' && t.source === 'youtube') ||
+        (cat === 'yandex' && t.source === 'yandex');
+      if (match) {
+        removedCount++;
+        if (t.isLocalBlob) { try { URL.revokeObjectURL(t.url); } catch (e) {} }
+        if (t.id && String(t.id).indexOf('loc_') === 0) dbDelete(t.id);
+      } else {
+        kept.push(t);
+      }
+    });
+
+    tracks = kept;
+    saveCloudTracks();
+    closeClearModal();
+
+    if (!tracks.length) {
+      a.pause(); a.removeAttribute('src'); pauseYouTube(true);
+      $('ytBox').classList.add('hidden');
+      idx = -1;
+      $('title').textContent = 'Qo’shiq tanlanmagan';
+      $('subtitle').textContent = 'Pastdan qo’shiq qo’shing yoki qidiring';
+      updateCoverUI('', '');
+      parsedLyrics = []; renderLyrics();
+      setPlayingUI(false);
+    } else {
+      var newIdx = curTrack ? tracks.indexOf(curTrack) : -1;
+      if (newIdx >= 0) idx = newIdx;
+      else loadTrack(0, false);
+    }
+    renderList();
+    if (removedCount > 0) showToast(removedCount + ' ta qo’shiq o’chirildi');
+  }
+
+  $('clearBtn').onclick = openClearModal;
+  $('clrCancelBtn').onclick = closeClearModal;
+  $('clearModal').onclick = function (e) { if (e.target === $('clearModal')) closeClearModal(); };
+  $('clrLocalBtn').onclick = function () { clearByCategory('local'); };
+  $('clrYtBtn').onclick = function () { clearByCategory('youtube'); };
+  $('clrYmBtn').onclick = function () { clearByCategory('yandex'); };
+  $('clrAllBtn').onclick = function () { clearByCategory('all'); };
+
+  /* ================= ONLAYN VA YOUTUBE QIDIRUV (AQLLI SARALASH + FILTR) ================= */
+  var lastSearchItems = [];
+  var lastSearchQuery = '';
+  var searchSubFilter = 'all';
+
+  function normText(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function scoreSearchItem(item, query) {
+    var nq = normText(query);
+    var nt = normText(item.title);
+    var nhay = normText((item.artist || '') + ' ' + (item.title || ''));
+    var words = nq ? nq.split(' ').filter(Boolean) : [];
+    var score = 0;
+    var isExact = false;
+
+    if (!nq) return { score: 1, exact: true };
+
+    /* 1-o'rin: foydalanuvchi yozgan so'zning o'zi (aniq moslik) */
+    if (nt === nq || nhay === nq) {
+      score += 1000;
+      isExact = true;
+    } else if (nt.indexOf(nq) === 0) {
+      score += 750;
+      isExact = true;
+    } else if (nt.indexOf(nq) >= 0) {
+      score += 550;
+      isExact = true;
+    } else if (nhay.indexOf(nq) >= 0) {
+      score += 420;
+      isExact = true;
+    }
+
+    /* 2-o'rin: yozilgan barcha so'zlar qatnashgan va o'xshash natijalar */
+    if (words.length > 0) {
+      var matchedWords = 0;
+      var hayTokens = nhay.split(' ');
+      words.forEach(function (w) {
+        if (nt.indexOf(w) >= 0) {
+          score += 60;
+          matchedWords++;
+        } else if (nhay.indexOf(w) >= 0) {
+          score += 40;
+          matchedWords++;
+        } else {
+          /* O'xshash so'z boshlanishi (kamida 3 harf mos kelsa) */
+          var pref = w.length >= 3 ? w.slice(0, 3) : w;
+          if (hayTokens.some(function (tk) { return tk.indexOf(pref) === 0; })) {
+            score += 18;
+          }
+        }
+      });
+
+      if (matchedWords === words.length) {
+        score += 220;
+        isExact = true;
+      }
+    }
+
+    /* Teng ballda YouTube va to'liq qo'shiqlarga biroz ustunlik */
+    if (score > 0 && item.source === 'youtube') score += 8;
+    if (score > 0 && item.dur > 45) score += 5;
+
+    return { score: score, exact: isExact };
+  }
+
+  function setStatus(txt, isErr) {
+    var el = $('statusMsg');
+    el.textContent = txt;
+    el.classList.toggle('err', !!isErr);
+    el.classList.toggle('hidden', !txt);
+  }
+
+  function addOrPlayTrackObj(obj, playNow, markFav) {
+    var ex = tracks.findIndex(function (x) { return x.uid === obj.uid; });
+    if (ex < 0) {
+      tracks.unshift(obj);
+      ex = 0;
+      saveCloudTracks();
+    }
+    if (markFav) {
+      favSet.add(trackKey(tracks[ex]));
+      saveFavs();
+    }
+    if (playNow) loadTrack(ex, true);
+    else renderList();
+  }
+
+  function renderSearchResultsList() {
+    var box = $('searchResults');
+    var bar = $('searchFilterBar');
+    box.innerHTML = '';
+
+    var filtered = lastSearchItems.filter(function (it) {
+      if (searchSubFilter === 'exact') return it._exact;
+      if (searchSubFilter === 'youtube') return it.source === 'youtube';
+      if (searchSubFilter === 'online') return it.source === 'online';
+      return true;
+    });
+
+    bar.classList.toggle('hidden', lastSearchItems.length === 0);
+
+    if (!filtered.length) {
+      box.classList.add('hidden');
+      if (lastSearchItems.length > 0) {
+        setStatus('Tanlangan filtr bo’yicha natija yo’q. "Barchasi" tugmasini bosing.');
+      }
+      return;
+    }
+
+    var exactCount = lastSearchItems.filter(function (x) { return x._exact; }).length;
+    setStatus('"' + lastSearchQuery + '" — ' + filtered.length + ' ta natija (aniq mos: ' + exactCount + ', qolgani o’xshashlar):');
+
+    filtered.forEach(function (item) {
+      var li = document.createElement('li');
+      var img = document.createElement('img');
+      img.className = 't-thumb';
+      img.src = item.thumb || 'https://placehold.co/76x76/1f1f23/8e8e93?text=%E2%99%AA';
+      img.alt = '';
+
+      var info = document.createElement('div');
+      info.className = 't-info';
+      var tn = document.createElement('div'); tn.className = 't-name'; tn.textContent = item.title;
+      var tm = document.createElement('div'); tm.className = 't-meta';
+      var sl = sourceLabel(item.source);
+      var badges = '<span class="src-badge ' + sl.cls + '">' + sl.text + '</span>';
+      if (item._exact) badges += '<span class="match-badge">Aniq mos</span>';
+      tm.innerHTML = badges + '<span>' + item.artist + '</span>';
+      info.appendChild(tn); info.appendChild(tm);
+
+      var star = document.createElement('button');
+      var liked = favSet.has(trackKey(item));
+      star.className = 'star-btn' + (liked ? ' on' : '');
+      star.textContent = liked ? '★' : '☆';
+      star.title = 'Yoqtirilganlarga qo’shish';
+      star.onclick = function (e) {
+        e.stopPropagation();
+        addOrPlayTrackObj(item, false, true);
+        star.classList.add('on');
+        star.textContent = '★';
+        showToast('★ Yoqtirilganlarga qo’shildi');
+      };
+
+      li.onclick = function () {
+        addOrPlayTrackObj(item, true, false);
+        box.classList.add('hidden');
+        bar.classList.add('hidden');
+        setStatus('');
+      };
+      li.appendChild(img); li.appendChild(info); li.appendChild(star);
+      box.appendChild(li);
+    });
+    box.classList.remove('hidden');
+  }
+
+  document.querySelectorAll('#searchFilterBar .sf-pill').forEach(function (btn) {
+    btn.onclick = function () {
+      searchSubFilter = btn.getAttribute('data-sf');
+      document.querySelectorAll('#searchFilterBar .sf-pill').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      renderSearchResultsList();
+    };
+  });
+
+  function searchOnline() {
+    var q = $('uniInput').value.trim();
+    if (!q) {
+      lastSearchItems = [];
+      $('searchResults').classList.add('hidden');
+      $('searchFilterBar').classList.add('hidden');
+      setStatus('');
+      return;
+    }
+
+    /* YouTube havola bo'lsa to'g'ridan-to'g'ri ro'yxatga qo'shib chalish */
+    if (/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(q)) {
+      try {
+        var u = new URL(q);
+        var l = u.searchParams.get('list') || '';
+        var v = u.searchParams.get('v') || (u.hostname.indexOf('youtu.be') >= 0 ? u.pathname.replace(/^\/+/, '').split('/')[0] : '');
+        if (v || l) {
+          addOrPlayTrackObj({
+            uid: 'yt_' + (v || l), source: 'youtube', videoId: v, listId: l,
+            title: l ? 'YouTube Playlist' : 'YouTube Video', artist: 'YouTube', dur: 0,
+            thumb: v ? ('https://i.ytimg.com/vi/' + v + '/mqdefault.jpg') : ''
+          }, true, false);
+          $('uniInput').value = '';
+          setStatus('');
+          return;
+        }
+      } catch (e) {}
+    }
+
+    lastSearchQuery = q;
+    searchSubFilter = 'all';
+    document.querySelectorAll('#searchFilterBar .sf-pill').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-sf') === 'all');
+    });
+    setStatus('YouTube va onlayn bazalardan qidirilmoqda...');
+    $('searchOnlineBtn').disabled = true;
+
+    var pYt = new Promise(function (resolve) {
+      var apis = [
+        'https://pipedapi.kavin.rocks/search?q=' + encodeURIComponent(q) + '&filter=music_songs',
+        'https://pipedapi.adminforge.de/search?q=' + encodeURIComponent(q) + '&filter=music_songs'
+      ];
+      var done = false, left = apis.length;
+      apis.forEach(function (u) {
+        fetchJsonTimeout(u, 3800).then(function (d) {
+          var items = (d && Array.isArray(d.items)) ? d.items : [];
+          var mapped = items.filter(function (v) { return v && v.url && v.url.indexOf('v=') >= 0; }).slice(0, 8).map(function (v) {
+            var vid = v.url.split('v=')[1].split('&')[0];
+            return {
+              uid: 'yt_' + vid, source: 'youtube', videoId: vid, listId: '',
+              title: v.title || 'YouTube', artist: v.uploaderName || 'YouTube',
+              dur: v.duration || 0, thumb: v.thumbnail || ('https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg')
+            };
+          });
+          if (!done && mapped.length) { done = true; resolve(mapped); }
+          else if (--left === 0 && !done) resolve([]);
+        }).catch(function () { if (--left === 0 && !done) resolve([]); });
+      });
+    });
+
+    var pAud = fetchJsonTimeout('https://discoveryprovider.audius.co/v1/tracks/search?query=' + encodeURIComponent(q) + '&limit=6&app_name=MinPlayer', 4200)
+      .then(function (r) {
+        if (!r || !Array.isArray(r.data)) return [];
+        return r.data.filter(function (x) { return x && x.id && x.duration > 45; }).map(function (x) {
+          return {
+            uid: 'aud_' + x.id, source: 'online',
+            title: x.title || 'Nomsiz', artist: (x.user && x.user.name) || 'Audius',
+            url: 'https://discoveryprovider.audius.co/v1/tracks/' + encodeURIComponent(x.id) + '/stream?app_name=MinPlayer',
+            dur: x.duration || 0, thumb: (x.artwork && (x.artwork['150x150'] || x.artwork['480x480'])) || ''
+          };
+        });
+      }).catch(function () { return []; });
+
+    var pDz = fetchJsonp('https://api.deezer.com/search?q=' + encodeURIComponent(q) + '&limit=6&output=jsonp')
+      .then(function (d) {
+        return (d && Array.isArray(d.data)) ? d.data.filter(function (it) { return it && it.preview; }).map(function (it) {
+          return {
+            uid: 'dz_' + it.id, source: 'online',
+            title: it.title || 'Nomsiz', artist: (it.artist && it.artist.name) || 'Deezer',
+            url: it.preview, dur: 30, thumb: (it.album && (it.album.cover_medium || it.album.cover_small)) || ''
+          };
+        }) : [];
+      }).catch(function () { return []; });
+
+    Promise.all([pYt, pAud, pDz]).then(function (res) {
+      var rawAll = res[0].concat(res[1], res[2]);
+      var seen = {};
+      var scored = [];
+
+      rawAll.forEach(function (item) {
+        var dedup = (item.source + '|' + normText(item.title) + '|' + normText(item.artist));
+        if (seen[dedup]) return;
+        seen[dedup] = true;
+        var s = scoreSearchItem(item, q);
+        if (s.score > 0) {
+          item._score = s.score;
+          item._exact = s.exact;
+          scored.push(item);
+        }
+      });
+
+      /* Aniq mos kelganlar eng yuqorida, o'xshashlari keyingi o'rinlarda */
+      scored.sort(function (x, y) { return y._score - x._score; });
+      lastSearchItems = scored.slice(0, 14);
+
+      if (!lastSearchItems.length) {
+        setStatus('"' + q + '" bo’yicha mos natija topilmadi.', true);
+        $('searchResults').classList.add('hidden');
+        $('searchFilterBar').classList.add('hidden');
+        return;
+      }
+
+      renderSearchResultsList();
+    }).finally(function () { $('searchOnlineBtn').disabled = false; });
+  }
+
+  $('searchOnlineBtn').onclick = searchOnline;
+  $('uniInput').oninput = renderList;
+  $('uniInput').onkeydown = function (e) { if (e.key === 'Enter') searchOnline(); };
+
+  /* ================= YANDEX MUSIC INTEGRATSIYASI ================= */
+  $('ymToggleBtn').onclick = function () { $('ymPanel').classList.toggle('hidden'); };
+
+  function loadYandexLikes() {
+    $('ymMsg').textContent = 'Yandex Sevimlilar yuklanmoqda...';
+    fetchJsonTimeout('/api/ym/likes', 18000).then(function (d) {
+      if (!d || !d.ok) {
+        $('ymMsg').textContent = (d && d.error) || 'Yandex ro’yxatini yuklab bo’lmadi';
+        if (isLocalhost) { $('ymTokenBox').classList.remove('hidden'); $('ymDlServerBtn').classList.add('hidden'); }
+        return;
+      }
+      var list = Array.isArray(d.tracks) ? d.tracks : [];
+      var added = 0;
+      list.forEach(function (t) {
+        var uid = 'ym_' + t.id;
+        if (!tracks.some(function (x) { return x.uid === uid; })) {
+          var meta = splitTitleArtist(t.name, 'Yandex Music');
+          tracks.push({
+            uid: uid, source: 'yandex', ymId: t.id,
+            title: meta.title, artist: meta.artist,
+            url: '/api/ym/stream?id=' + encodeURIComponent(t.id),
+            dur: t.dur || 0, thumb: ''
+          });
+          added++;
+        }
+      });
+      $('ymTokenBox').classList.add('hidden');
+      $('ymFrame').classList.add('hidden');
+      $('ymDlServerBtn').classList.add('hidden');
+      $('ymRefreshBtn').classList.remove('hidden');
+      $('ymMsg').textContent = 'Ulangan • ' + list.length + ' ta Yandex qo’shig’i umumiy ro’yxatda';
+      renderList();
+      if (idx < 0 && tracks.length) loadTrack(0, false);
+      if (added > 0) showToast(added + ' ta Yandex qo’shig’i yuklandi');
+    }).catch(function () { $('ymMsg').textContent = 'Yandex server bilan aloqa uzildi'; });
+  }
+
+  $('ymRefreshBtn').onclick = loadYandexLikes;
+  $('ymSaveTokenBtn').onclick = function () {
+    var raw = $('ymTokenInput').value.trim();
+    if (!raw) return;
+    fetch('/api/ym/set-token', { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: raw })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res && res.ok) { $('ymTokenInput').value = ''; loadYandexLikes(); }
+        else $('ymMsg').textContent = (res && res.error) || 'Token xatosi';
+      }).catch(function () { $('ymMsg').textContent = 'Server topilmadi'; });
+  };
+
+  if (isLocalhost) {
+    fetchJsonTimeout('/api/ym/status', 2500).then(function (st) {
+      if (st && st.ok) {
+        $('ymDlServerBtn').classList.add('hidden');
+        if (st.hasToken) loadYandexLikes();
+        else { $('ymTokenBox').classList.remove('hidden'); $('ymMsg').textContent = 'Server yoniq. Tokenni kiriting:'; }
+      }
+    }).catch(function () {});
+  }
+
+  $('ymDlServerBtn').onclick = function () {
+    var batLines = [
+      '@echo off',
+      'chcp 65001 >nul',
+      'title Minimal Player - Yandex Server',
+      'set "ROOT_DIR=%~dp0"',
+      'set "PS_FILE=%TEMP%\\min_ym_server.ps1"',
+      'powershell -NoProfile -ExecutionPolicy Bypass -Command "$c=[IO.File]::ReadAllText(\'%~f0\',[Text.Encoding]::UTF8); $m=\'###PS_START###\'; $i=$c.LastIndexOf($m); [IO.File]::WriteAllText(\'%PS_FILE%\',$c.Substring($i+$m.Length),[Text.Encoding]::UTF8)"',
+      'powershell -NoProfile -ExecutionPolicy Bypass -File "%PS_FILE%" "%ROOT_DIR%"',
+      'pause',
+      'exit /b',
+      '###PS_START###',
+      '[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12',
+      '$root = $args[0].TrimEnd("\\")',
+      '$tokenPath = Join-Path $root "token.txt"',
+      '$token = ""',
+      'if (Test-Path -LiteralPath $tokenPath) { $token = ([IO.File]::ReadAllText($tokenPath, [Text.Encoding]::UTF8)).Trim() }',
+      'if ([string]::IsNullOrWhiteSpace($token)) {',
+      '  $token = (Read-Host "Token (yoki Enter bosib brauzerda kiriting)").Trim()',
+      '  if ($token -match "access_token=([^&]+)") { $token = $matches[1] }',
+      '  if (-not [string]::IsNullOrWhiteSpace($token)) { [IO.File]::WriteAllText($tokenPath, $token, (New-Object Text.UTF8Encoding($false))) }',
+      '}',
+      'function Invoke-YmGet($u, $tok) {',
+      '  $wc = New-Object System.Net.WebClient; $wc.Encoding = [System.Text.Encoding]::UTF8',
+      '  if ($tok) { $wc.Headers.Add("Authorization", "OAuth $tok") }',
+      '  $wc.Headers.Add("User-Agent", "Yandex-Music-API"); return $wc.DownloadString($u)',
+      '}',
+      'function Invoke-YmPost($u, $body, $tok) {',
+      '  $wc = New-Object System.Net.WebClient; $wc.Encoding = [System.Text.Encoding]::UTF8',
+      '  $wc.Headers.Add("Authorization", "OAuth $tok"); $wc.Headers.Add("Content-Type", "application/x-www-form-urlencoded")',
+      '  $wc.Headers.Add("User-Agent", "Yandex-Music-API"); return $wc.UploadString($u, "POST", $body)',
+      '}',
+      'function Write-Json($res, $obj, $code = 200) {',
+      '  $bytes = [Text.Encoding]::UTF8.GetBytes(($obj | ConvertTo-Json -Depth 6 -Compress))',
+      '  $res.StatusCode = $code; $res.ContentType = "application/json; charset=utf-8"; $res.Headers.Add("Access-Control-Allow-Origin", "*")',
+      '  $res.ContentLength64 = $bytes.Length; $res.OutputStream.Write($bytes, 0, $bytes.Length); $res.Close()',
+      '}',
+      '$port = 8000; $listener = New-Object System.Net.HttpListener; $listener.Prefixes.Add("http://localhost:$port/")',
+      'try { $listener.Start() } catch { $port = 8080; $listener = New-Object System.Net.HttpListener; $listener.Prefixes.Add("http://localhost:$port/"); $listener.Start() }',
+      '$defaultFile = if (Test-Path -LiteralPath (Join-Path $root "neon-player.html")) { "neon-player.html" } else { "playlist-lokal.html" }',
+      'Start-Process "http://localhost:$port/$defaultFile"',
+      '$mimeTypes = @{".html"="text/html; charset=utf-8";".mp3"="audio/mpeg";".m4a"="audio/mp4";".wav"="audio/wav";".ogg"="audio/ogg";".flac"="audio/flac";".png"="image/png";".jpg"="image/jpeg"}',
+      'try {',
+      '  while ($listener.IsListening) {',
+      '    $ctx = $listener.GetContext(); $req = $ctx.Request; $res = $ctx.Response',
+      '    try {',
+      '      $p = $req.Url.AbsolutePath',
+      '      if ($p -eq "/api/ym/status") { Write-Json $res @{ ok = $true; hasToken = (-not [string]::IsNullOrWhiteSpace($token)) }; continue }',
+      '      if ($p -eq "/api/ym/set-token" -and $req.HttpMethod -eq "POST") {',
+      '        $sr = New-Object System.IO.StreamReader($req.InputStream, [Text.Encoding]::UTF8); $rt = ($sr.ReadToEnd()).Trim(); $sr.Close()',
+      '        if ($rt -match "access_token=([^&\\s]+)") { $rt = $matches[1] }',
+      '        $token = $rt; [IO.File]::WriteAllText($tokenPath, $token, (New-Object Text.UTF8Encoding($false))); Write-Json $res @{ ok = $true }; continue',
+      '      }',
+      '      if ($p -eq "/api/ym/likes") {',
+      '        $st = (Invoke-YmGet "https://api.music.yandex.net/account/status" $token) | ConvertFrom-Json; $uid = $st.result.account.uid',
+      '        if (-not $uid) { Write-Json $res @{ ok = $false; error = "Token noto\'g\'ri" } 401; continue }',
+      '        $lk = (Invoke-YmGet "https://api.music.yandex.net/users/$uid/likes/tracks" $token) | ConvertFrom-Json',
+      '        $ids = @(); foreach ($tr in $lk.result.library.tracks) { if ($tr.id) { $ids += [string]$tr.id } }',
+      '        $out = @()',
+      '        for ($i = 0; $i -lt $ids.Count; $i += 80) {',
+      '          $sl = $ids[$i..([Math]::Min($i + 79, $ids.Count - 1))]',
+      '          $meta = (Invoke-YmPost "https://api.music.yandex.net/tracks" ("track-ids=" + ($sl -join ",")) $token) | ConvertFrom-Json',
+      '          foreach ($m in $meta.result) {',
+      '            if (-not $m.available) { continue }',
+      '            $art = if ($m.artists) { (($m.artists | ForEach-Object { $_.name }) -join ", ") } else { "" }',
+      '            $out += @{ id = [string]$m.id; name = (if ($art) { "$art - $($m.title)" } else { "$($m.title)" }); dur = (if ($m.durationMs) { [Math]::Round($m.durationMs / 1000) } else { 0 }) }',
+      '          }',
+      '        }',
+      '        Write-Json $res @{ ok = $true; tracks = $out }; continue',
+      '      }',
+      '      if ($p -eq "/api/ym/stream") {',
+      '        $tid = $req.QueryString["id"]',
+      '        $di = (Invoke-YmGet "https://api.music.yandex.net/tracks/$tid/download-info" $token) | ConvertFrom-Json',
+      '        $pick = ($di.result | Where-Object { $_.codec -eq "mp3" } | Sort-Object bitrateInKbps -Descending | Select-Object -First 1)',
+      '        if (-not $pick) { $pick = $di.result | Select-Object -First 1 }',
+      '        [xml]$xml = Invoke-YmGet $pick.downloadInfoUrl ""; $d = $xml."download-info"',
+      '        $md5 = [System.Security.Cryptography.MD5]::Create()',
+      '        $sign = ([BitConverter]::ToString($md5.ComputeHash([Text.Encoding]::UTF8.GetBytes("XGRlBW9FXlekgbPrRHuSiA" + [char]10 + $d.path.Substring(1) + $d.s))) -replace "-", "").ToLowerInvariant()',
+      '        $res.StatusCode = 302; $res.RedirectLocation = "https://$($d.host)/get-mp3/$sign/$($d.ts)$($d.path)"; $res.Close(); continue',
+      '      }',
+      '      $rel = [System.Uri]::UnescapeDataString($p).TrimStart("/"); if ([string]::IsNullOrWhiteSpace($rel)) { $rel = $defaultFile }',
+      '      $fp = [System.IO.Path]::GetFullPath((Join-Path $root $rel.Replace("/", "\\")))',
+      '      if (-not $fp.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $fp -PathType Leaf)) { $res.StatusCode = 404; $res.Close(); continue }',
+      '      $ext = [System.IO.Path]::GetExtension($fp).ToLowerInvariant()',
+      '      $res.ContentType = if ($mimeTypes.ContainsKey($ext)) { $mimeTypes[$ext] } else { "application/octet-stream" }',
+      '      $bytes = [System.IO.File]::ReadAllBytes($fp); $res.ContentLength64 = $bytes.Length; $res.OutputStream.Write($bytes, 0, $bytes.Length); $res.Close()',
+      '    } catch { try { Write-Json $res @{ ok = $false; error = $_.Exception.Message } 500 } catch { try { $res.Abort() } catch {} } }',
+      '  }',
+      '} finally { $listener.Stop() }'
+    ];
+    var blob = new Blob([batLines.join('\r\n')], { type: 'application/octet-stream' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'yandex_server.bat';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    showToast('yandex_server.bat yuklab olindi');
+  };
+
+  /* ================= SAQLANGAN LOKAL VA CLOUD TREKLARNI YUKLASH ================= */
+  try {
+    var savedCloud = JSON.parse(localStorage.getItem('minPlayerCloudTracks') || '[]');
+    if (Array.isArray(savedCloud)) {
+      savedCloud.forEach(function (c) { tracks.push(c); });
+    }
+  } catch (e) {}
+
+  dbGetAll().then(function (saved) {
+    if (saved && saved.length) {
+      saved.forEach(function (item) {
+        if (!item.buffer) return;
+        var url = URL.createObjectURL(new Blob([item.buffer], { type: item.mimeType || 'audio/mpeg' }));
+        var t = { id: item.id, uid: item.id, source: 'local', title: item.title, artist: item.artist, url: url, dur: 0, isLocalBlob: true, thumb: '' };
+        tracks.push(t);
+        var p = new Audio();
+        p.preload = 'metadata'; p.onerror = function () {}; p.src = url;
+        p.onloadedmetadata = function () { t.dur = p.duration; renderList(); };
+      });
+    }
+    if (tracks.length) loadTrack(0, false);
+    renderList();
+  });
+})();
+</script>
+</body>
+</html>
