@@ -1,73 +1,244 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Musiqa Pleyer — Winter Edition ❄️</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheris Audio — Premium Winter Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-    <div class="snow-container" id="snow"></div>
-    <div class="background-blobs"><div class="blob blob-1"></div><div class="blob blob-2"></div></div>
+  <!-- Realistic Winter Forest Background & Dynamic Ambient Overlay -->
+  <div class="bg-scene" id="bgScene">
+    <div class="bg-image"></div>
+    <div class="bg-ambient" id="bgAmbient"></div>
+    <div class="bg-vignette"></div>
+    <canvas id="snowCanvas"></canvas>
+  </div>
 
-    <main class="glass-player">
-        <header class="player-header">
-            <span class="badge">❄️ WINTER EDITION 2027</span>
-            <button class="snow-toggle-btn active" id="snowBtn" onclick="qorToggle()">❄️ Qor: Yoniq</button>
-        </header>
+  <!-- Main Desktop Application Shell -->
+  <div class="app-shell" id="appShell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="3" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>AETHERIS</h1>
+          <span>WINTER EDITION</span>
+        </div>
+      </div>
 
-        <section class="now-playing-card">
-            <div class="album-art">✨ </div>
-            <div class="track-info">
-                <p class="status-label">IJRO ETILMOQDA</p>
-                <h1 id="title">Pleylist bo'sh</h1>
-                <p class="track-counter" id="cnt">0 / 0</p>
-            </div>
-        </section>
+      <nav class="nav-section">
+        <p class="nav-label">KUTUBXONA</p>
+        <button class="nav-btn active" data-filter="all">
+          <span class="nav-icon">♫</span>
+          <span>Barcha qo‘shiqlar</span>
+          <span class="badge" id="countAll">0</span>
+        </button>
+        <button class="nav-btn" data-filter="favorites">
+          <span class="nav-icon">♥</span>
+          <span>Sevimlilar</span>
+          <span class="badge" id="countFav">0</span>
+        </button>
+        <button class="nav-btn" data-filter="recent">
+          <span class="nav-icon">◷</span>
+          <span>Yaqinda tinglangan</span>
+          <span class="badge" id="countRecent">0</span>
+        </button>
+      </nav>
 
-        <div class="progress-wrapper">
-            <div class="progress-container" id="pBox" onclick="seek(event)"><div class="progress-bar" id="pBar"></div></div>
-            <div class="time-row"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+      <nav class="nav-section">
+        <div class="nav-header-row">
+          <p class="nav-label">PLEYLISTLAR</p>
+          <button class="icon-mini-btn" id="newPlaylistBtn" title="Yangi pleylist yaratish">+</button>
+        </div>
+        <div id="customPlaylistsContainer" class="custom-playlists"></div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <label class="upload-card" for="mp3Input">
+          <span class="upload-icon">⬆</span>
+          <div>
+            <strong>MP3 fayl yuklash</strong>
+            <small>Qurilmadan audio qo‘shish</small>
+          </div>
+          <input type="file" id="mp3Input" accept="audio/*" multiple hidden />
+        </label>
+
+        <button class="url-add-btn" id="openUrlModalBtn">+ Audio havola / YouTube</button>
+      </div>
+    </aside>
+
+    <!-- Center & Main Workspace -->
+    <main class="main-workspace">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="globalSearchInput" placeholder="Pleylistdan yoki onlayn musiqalardan qidirish..." />
+          <button class="online-search-btn" id="onlineSearchBtn" title="Onlayn qidirish">Onlayn</button>
         </div>
 
-        <section class="controls">
-            <button class="btn icon-btn" onclick="prev()">⏮</button>
-            <button class="btn play-btn" id="playBtn" onclick="togglePlay()">▶</button>
-            <button class="btn icon-btn" onclick="next()">⏭</button>
-            <button class="btn icon-btn" onclick="shuffle()">🔀</button>
-        </section>
+        <div class="topbar-controls">
+          <button class="pill-btn active" id="snowToggleBtn" title="Qor effektini yoqish/o‘chirish">
+            ❄ Qor: <span id="snowStatus">Yoniq</span>
+          </button>
 
-        <section class="modes">
-            <button class="mode-btn active" id="m0" onclick="setMode(0)">🔁 Hammasini takrorlash</button>
-            <button class="mode-btn" id="m1" onclick="setMode(1)">🔂 Bitta trek</button>
-            <button class="mode-btn" id="m2" onclick="setMode(2)">⏹ Takrorlamaslik</button>
-        </section>
+          <button class="pill-btn" id="eqToggleBtn" title="Audio Ekvalayzer">
+            🎛 EQ
+          </button>
 
-        <section class="add-track-box">
-            <input type="text" id="inp" placeholder="YouTube'dan qo'shiq izlang (masalan: Uzmir)..." oninput="searchOnline()" onkeypress="if(event.key==='Enter') addText()">
-            <div class="mp3-upload-wrapper">
-                <span>📁 MP3</span>
-                <input type="file" id="fInp" accept="audio/*" multiple onchange="uploadFiles(this)">
+          <button class="pill-btn" id="lyricsToggleBtn" title="Qo‘shiq matni">
+            📝 Matn
+          </button>
+
+          <div class="timer-wrapper">
+            <button class="pill-btn" id="sleepTimerBtn" title="Uyqu taymeri">
+              ⏲ <span id="timerLabel">Taymer</span>
+            </button>
+            <div class="dropdown-menu" id="timerMenu">
+              <button data-minutes="0">O‘chirish</button>
+              <button data-minutes="15">15 daqiqa</button>
+              <button data-minutes="30">30 daqiqa</button>
+              <button data-minutes="45">45 daqiqa</button>
+              <button data-minutes="60">60 daqiqa</button>
             </div>
-            <button class="btn add-btn" onclick="addText()">+ Qo'shish</button>
-        </section>
+          </div>
 
-        <ul class="playlist-list" id="sList" style="margin-bottom:12px; max-height:240px;"></ul>
+          <button class="icon-btn" id="miniPlayerBtn" title="Mini Player rejimi">🗕</button>
+          <button class="icon-btn" id="fullscreenBtn" title="To‘liq ekran">⛶</button>
+        </div>
+      </header>
 
-        <section class="playlist-section">
-            <div class="playlist-header"><h2>❄️ Qishki Pleylist</h2><span id="msg" class="toast">Tayyor</span></div>
-            <ul class="playlist-list" id="list"></ul>
-        </section>
+      <!-- Online Search Results Strip (Hidden by default) -->
+      <section class="online-results-panel hidden" id="onlineResultsPanel">
+        <div class="panel-head">
+          <h3>🌐 Onlayn qidiruv natijalari (30 soniyalik preview va YouTube havolasi)</h3>
+          <button class="close-panel-btn" id="closeOnlineResults">✕</button>
+        </div>
+        <div class="online-results-grid" id="onlineResultsGrid"></div>
+      </section>
+
+      <!-- Hero Now Playing & Real-Time Audio Visualizer -->
+      <section class="stage-section">
+        <div class="now-playing-card">
+          <div class="album-art-wrap" id="albumArtWrap">
+            <img id="albumArt" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80" alt="Album Cover" />
+            <div class="vinyl-sheen"></div>
+          </div>
+
+          <div class="track-meta">
+            <div class="status-tag">
+              <span class="pulse-dot" id="liveDot"></span>
+              <span id="playbackStatusText">TAYYOR</span>
+            </div>
+            <h2 id="trackTitle">Winter Midnight Symphony</h2>
+            <p id="trackArtist">Aetheris Ensemble</p>
+
+            <div class="track-quick-actions">
+              <button class="action-chip" id="favCurrentBtn" title="Sevimlilarga qo‘shish">♡ Sevimli</button>
+              <a class="action-chip" id="youtubeLinkBtn" href="https://www.youtube.com/results?search_query=Winter+Midnight+Symphony" target="_blank" rel="noopener">▶ YouTube’da ochish</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real Web Audio API Visualizer Box -->
+        <div class="visualizer-card">
+          <div class="viz-header">
+            <span>JONLI AUDIO SPEKTR</span>
+            <div class="viz-modes" id="vizModes">
+              <button class="viz-mode-btn active" data-mode="bars">Bars</button>
+              <button class="viz-mode-btn" data-mode="wave">Wave</button>
+              <button class="viz-mode-btn" data-mode="circle">Circular</button>
+              <button class="viz-mode-btn" data-mode="spectrum">Spectrum</button>
+            </div>
+          </div>
+          <canvas id="visualizerCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- Playlist Section -->
+      <section class="playlist-section">
+        <div class="playlist-header">
+          <div>
+            <h3 id="playlistViewTitle">Barcha qo‘shiqlar</h3>
+            <small class="hint-text">Tartibni o‘zgartirish uchun qo‘shiq qatorini sudrang (Drag & Drop)</small>
+          </div>
+          <div class="playlist-tools">
+            <select id="sortSelect" class="glass-select" title="Saralash">
+              <option value="custom">Tartib: Maxsus</option>
+              <option value="title">Nomi bo‘yicha (A–Z)</option>
+              <option value="artist">Ijrochi bo‘yicha</option>
+              <option value="duration">Davomiyligi bo‘yicha</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="playlist-table-head">
+          <span>#</span>
+          <span>TREK</span>
+          <span>IJROCHI</span>
+          <span>VAQT</span>
+          <span>AMAL</span>
+        </div>
+
+        <div class="playlist-body" id="playlistContainer"></div>
+      </section>
     </main>
 
-    <audio id="aud"></audio>
-        <div style="position:fixed;left:0;bottom:0;opacity:0.01;pointer-events:none;"><div id="ytPlayer"></div></div>
-    <script>
-        var ytTag = document.createElement("script");
-       ytTag.src = "https://" + ["www", "youtube", "com"].join(".") + "/iframe_api";
-        document.body.appendChild(ytTag);
-    </script>
+    <!-- Right Drawer: Lyrics & Equalizer -->
+    <aside class="right-drawer hidden" id="rightDrawer">
+      <!-- Equalizer Panel -->
+      <div class="drawer-block" id="eqPanel">
+        <div class="drawer-head">
+          <h4>🎛 Audio Ekvalayzer</h4>
+          <button class="close-drawer-btn" id="closeDrawerBtn">✕</button>
+        </div>
+        <div class="eq-presets">
+          <button class="preset-btn active" data-preset="flat">Flat</button>
+          <button class="preset-btn" data-preset="bass">Deep Bass</button>
+          <button class="preset-btn" data-preset="winter">Crystal Winter</button>
+          <button class="preset-btn" data-preset="vocal">Vocal</button>
+        </div>
+        <div class="eq-sliders">
+          <div class="eq-band">
+            <label>BASS (60Hz)</label>
+            <input type="range" id="eqBass" min="-12" max="12" value="0" step="1" />
+            <span id="valBass">0 dB</span>
+          </div>
+          <div class="eq-band">
+            <label>MID (1kHz)</label>
+            <input type="range" id="eqMid" min="-12" max="12" value="0" step="1" />
+            <span id="valMid">0 dB</span>
+          </div>
+          <div class="eq-band">
+            <label>TREBLE (10kHz)</label>
+            <input type="range" id="eqTreble" min="-12" max="12" value="0" step="1" />
+            <span id="valTreble">0 dB</span>
+          </div>
+        </div>
+      </div>
 
-    <script src="app.js"></script>
-</body>
-</html>
+      <!-- Lyrics Panel -->
+      <div class="drawer-block lyrics-block" id="lyricsPanel">
+        <div class="drawer-head">
+          <h4>📝 Qo‘shiq matni (Lyrics)</h4>
+          <button class="mini-text-btn" id="editLyricsBtn">Tahrirlash</button>
+        </div>
+        <div class="lyrics-content" id="lyricsDisplay"></div>
+        <textarea class="lyrics-editor hidden" id="lyricsEditor" placeholder="Qo‘shiq matnini shu yerga yozing..."></textarea>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Bottom Desktop Player Control Dock -->
+  <footer class="player-dock">
+    <div class="dock-track-info">
+      <img id="dockArt" src="
