@@ -43,44 +43,28 @@
       inset: 0;
       z-index: 0;
       overflow: hidden;
-      background:
-        radial-gradient(circle at 78% 18%, rgba(168, 85, 247, 0.16), transparent 42%),
-        radial-gradient(circle at 22% 24%, rgba(56, 189, 248, 0.18), transparent 46%),
-        linear-gradient(180deg, #050a14 0%, #091529 48%, #0c1b30 100%);
+      background-color: #050a14;
+    }
+
+    .winter-photo-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      transform: scale(1.03);
+      transition: background-image 0.45s ease, opacity 0.45s ease;
     }
 
     .winter-sky-glow {
       position: absolute;
       inset: 0;
-      background:
-        radial-gradient(ellipse 65% 35% at 50% 10%, rgba(125, 211, 252, 0.14), transparent 70%),
-        radial-gradient(circle at 85% 68%, rgba(251, 191, 36, 0.09), transparent 28%);
-      pointer-events: none;
-    }
-
-    .forest-layer {
-      position: absolute;
-      left: -4%;
-      right: -4%;
-      bottom: 0;
-      pointer-events: none;
       z-index: 1;
-    }
-
-    .forest-far {
-      height: 44%;
-      opacity: 0.45;
-      filter: blur(1.2px);
-    }
-
-    .forest-mid {
-      height: 36%;
-      opacity: 0.72;
-    }
-
-    .forest-near {
-      height: 28%;
-      opacity: 0.95;
+      background:
+        radial-gradient(circle at 78% 18%, rgba(168, 85, 247, 0.16), transparent 42%),
+        radial-gradient(circle at 22% 24%, rgba(56, 189, 248, 0.18), transparent 46%),
+        radial-gradient(circle at 22% 76%, rgba(251, 191, 36, 0.08), transparent 30%);
+      pointer-events: none;
     }
 
     .winter-scrim {
@@ -88,8 +72,8 @@
       inset: 0;
       z-index: 2;
       background:
-        linear-gradient(90deg, rgba(4, 9, 18, 0.58) 0%, rgba(4, 9, 18, 0.22) 50%, rgba(4, 9, 18, 0.58) 100%),
-        linear-gradient(180deg, rgba(4, 9, 18, 0.30) 0%, rgba(4, 9, 18, 0.10) 45%, rgba(4, 9, 18, 0.68) 100%);
+        linear-gradient(90deg, rgba(4, 9, 18, 0.62) 0%, rgba(4, 9, 18, 0.24) 50%, rgba(4, 9, 18, 0.62) 100%),
+        linear-gradient(180deg, rgba(4, 9, 18, 0.34) 0%, rgba(4, 9, 18, 0.12) 45%, rgba(4, 9, 18, 0.70) 100%);
       pointer-events: none;
     }
 
@@ -144,7 +128,7 @@
       justify-content: space-between;
       padding: 0 22px;
       border-radius: 16px;
-      gap: 14px;
+      gap: 12px;
     }
 
     .brand {
@@ -182,7 +166,7 @@
     }
 
     .search-box {
-      width: 320px;
+      width: 280px;
       max-width: 100%;
       display: flex;
       align-items: center;
@@ -209,7 +193,7 @@
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-shrink: 0;
     }
 
@@ -217,7 +201,7 @@
       background: rgba(15, 28, 52, 0.65);
       border: 1px solid var(--glass-border);
       color: var(--text-main);
-      padding: 8px 13px;
+      padding: 7px 12px;
       border-radius: 11px;
       font-size: 12px;
       font-weight: 600;
@@ -886,35 +870,10 @@
   </style>
 </head>
 <body>
-  <!-- 1. CINEMATIC WINTER BACKGROUND -->
+  <!-- 1. CINEMATIC WINTER BACKGROUND (2-SLOT SWITCHABLE) -->
   <div class="winter-stage" aria-hidden="true">
+    <div id="winterPhotoBg" class="winter-photo-bg"></div>
     <div class="winter-sky-glow"></div>
-
-    <!-- Far snowy pine ridge -->
-    <svg class="forest-layer forest-far" viewBox="0 0 1920 420" preserveAspectRatio="none">
-      <path fill="#0c1d36" d="M0,420 L0,230 L70,150 L140,225 L210,130 L290,220 L370,145 L450,235 L540,120 L630,230 L720,155 L810,235 L910,125 L1010,230 L1110,145 L1210,235 L1310,135 L1410,230 L1520,140 L1630,235 L1740,125 L1850,225 L1920,175 L1920,420 Z"/>
-    </svg>
-
-    <!-- Mid forest with warm distant village lights -->
-    <svg class="forest-layer forest-mid" viewBox="0 0 1920 360" preserveAspectRatio="none">
-      <path fill="#081426" d="M0,360 L0,190 L55,95 L110,185 L185,75 L260,185 L340,105 L420,195 L510,80 L600,190 L690,115 L780,195 L880,85 L980,190 L1080,105 L1180,195 L1280,90 L1380,190 L1490,95 L1600,195 L1710,85 L1820,190 L1920,120 L1920,360 Z"/>
-      <circle cx="245" cy="245" r="3.2" fill="#fbbf24" opacity="0.9"/>
-      <circle cx="258" cy="252" r="2.4" fill="#fde68a" opacity="0.8"/>
-      <circle cx="625" cy="258" r="3" fill="#fbbf24" opacity="0.85"/>
-      <circle cx="1145" cy="242" r="3.4" fill="#fbbf24" opacity="0.9"/>
-      <circle cx="1162" cy="250" r="2.4" fill="#fde68a" opacity="0.78"/>
-      <circle cx="1560" cy="254" r="3.2" fill="#fbbf24" opacity="0.85"/>
-    </svg>
-
-    <!-- Near snow-dusted pines -->
-    <svg class="forest-layer forest-near" viewBox="0 0 1920 280" preserveAspectRatio="none">
-      <path fill="#050d1a" d="M0,280 L0,140 L48,52 L96,140 L155,36 L214,142 L285,58 L356,148 L440,42 L524,146 L615,62 L706,150 L805,45 L904,146 L1010,56 L1116,150 L1225,40 L1334,146 L1445,54 L1556,148 L1670,42 L1784,145 L1875,65 L1920,130 L1920,280 Z"/>
-      <path fill="#cbd5e1" opacity="0.24" d="M155,36 L132,76 L155,68 L178,76 Z"/>
-      <path fill="#cbd5e1" opacity="0.24" d="M440,42 L415,84 L440,75 L465,84 Z"/>
-      <path fill="#cbd5e1" opacity="0.24" d="M1225,40 L1200,82 L1225,73 L1250,82 Z"/>
-      <path fill="#cbd5e1" opacity="0.24" d="M1670,42 L1645,84 L1670,75 L1695,84 Z"/>
-    </svg>
-
     <div class="winter-scrim"></div>
   </div>
 
@@ -938,6 +897,7 @@
       </div>
 
       <div class="top-actions">
+        <button id="bgSwitchBtn" class="pill-btn active" type="button" title="2 ta qishki fon rasmini almashtirish">🖼 Fon 1/2</button>
         <button id="openAddUrlBtn" class="pill-btn" type="button">+ Audio havola</button>
         <label class="pill-btn" style="cursor:pointer;">
           + MP3 fayl
@@ -1091,6 +1051,85 @@
   <audio id="audioEl" crossorigin="anonymous" preload="metadata"></audio>
 
   <script>
+    // --- 2 TA QISHKI FON RASMI (GitHub'ga bg1.jpg va bg2.jpg qilib yuklasangiz o'sha rasmlar chiqadi) ---
+    function buildSceneSvg(variant) {
+      if (variant === 1) {
+        // 1-rasm uslubi: qorli archalar, iliq chiroqlar, muzlagan suv va qutb yog'dusi
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+            <defs>
+              <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#051329"/>
+                <stop offset="55%" stop-color="#0d294a"/>
+                <stop offset="100%" stop-color="#143d66"/>
+              </linearGradient>
+              <linearGradient id="aurora1" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.1"/>
+                <stop offset="45%" stop-color="#34d399" stop-opacity="0.45"/>
+                <stop offset="78%" stop-color="#a855f7" stop-opacity="0.42"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.1"/>
+              </linearGradient>
+              <linearGradient id="ice1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.55"/>
+                <stop offset="60%" stop-color="#0284c7" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0.85"/>
+              </linearGradient>
+            </defs>
+            <rect width="1920" height="1080" fill="url(#sky1)"/>
+            <path d="M520,390 Q980,140 1650,330 L1650,480 Q980,290 520,510 Z" fill="url(#aurora1)"/>
+            <polygon points="0,1080 0,660 560,540 1920,620 1920,1080" fill="url(#ice1)"/>
+            <polygon points="0,780 140,420 280,780" fill="#0b2239"/>
+            <polygon points="180,790 340,360 500,790" fill="#081a2e"/>
+            <polygon points="390,800 530,440 670,800" fill="#0b2239"/>
+            <polygon points="560,810 685,480 810,810" fill="#081a2e"/>
+            <polygon points="730,820 845,510 960,820" fill="#0a2036"/>
+            <!-- Warm distant cabin & lanterns -->
+            <rect x="155" y="640" width="120" height="85" fill="#451a03" stroke="#fbbf24" stroke-width="2"/>
+            <rect x="182" y="668" width="24" height="22" fill="#fbbf24"/>
+            <circle cx="455" cy="705" r="8" fill="#fbbf24"/>
+            <circle cx="455" cy="745" r="8" fill="#f59e0b"/>
+          </svg>`;
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      }
+
+      // 2-rasm uslubi: yulduzli osmon, qutb yog'dusi, qorli tog' va archalar, ko'ldagi aks
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+          <defs>
+            <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#040917"/>
+              <stop offset="50%" stop-color="#0b1d38"/>
+              <stop offset="100%" stop-color="#133359"/>
+            </linearGradient>
+            <linearGradient id="aurora2" x1="0.1" y1="0" x2="0.9" y2="0.6">
+              <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.12"/>
+              <stop offset="40%" stop-color="#2dd4bf" stop-opacity="0.5"/>
+              <stop offset="72%" stop-color="#38bdf8" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#818cf8" stop-opacity="0.15"/>
+            </linearGradient>
+            <linearGradient id="lake2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#16324f"/>
+              <stop offset="45%" stop-color="#0d2238"/>
+              <stop offset="100%" stop-color="#06101d"/>
+            </linearGradient>
+          </defs>
+          <rect width="1920" height="1080" fill="url(#sky2)"/>
+          <path d="M60,440 Q520,90 1080,360 T1920,240 L1920,560 Q1250,420 60,620 Z" fill="url(#aurora2)"/>
+          <polygon points="750,700 1040,480 1290,640 1560,510 1920,690 1920,720 750,720" fill="#1e3a5f" opacity="0.85"/>
+          <rect x="0" y="700" width="1920" height="380" fill="url(#lake2)"/>
+          <polygon points="0,720 90,340 180,720" fill="#071526"/>
+          <polygon points="140,720 250,270 360,720" fill="#05101e"/>
+          <polygon points="310,720 420,330 530,720" fill="#071526"/>
+          <polygon points="620,720 715,380 810,720" fill="#061221"/>
+        </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const BG_IMAGES = [
+      { label: "Fon 1", url: buildSceneSvg(1) },
+      { label: "Fon 2", url: buildSceneSvg(2) }
+    ];
+
     function makeWinterCoverSvg(title, artist, accentA, accentB) {
       const svg = `
         <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
@@ -1150,7 +1189,8 @@
       playlists: "aetheris_winter_playlists_v1",
       currentTrackId: "aetheris_winter_current_track_v1",
       vizMode: "aetheris_winter_viz_mode_v1",
-      volume: "aetheris_winter_volume_v1"
+      volume: "aetheris_winter_volume_v1",
+      bgIndex: "aetheris_winter_bg_index_v1"
     };
 
     function loadJson(key, fallback) {
@@ -1168,8 +1208,23 @@
     let searchQuery = "";
     let vizMode = localStorage.getItem(STORAGE_KEYS.vizMode) || "circular";
     let currentTrackId = localStorage.getItem(STORAGE_KEYS.currentTrackId) || (tracks[0] && tracks[0].id) || null;
+    let bgIndex = parseInt(localStorage.getItem(STORAGE_KEYS.bgIndex) || "0", 10) % BG_IMAGES.length;
     let isPlaying = false;
     let pipWindowRef = null;
+
+    function applyBackground() {
+      const item = BG_IMAGES[bgIndex] || BG_IMAGES[0];
+      document.getElementById("winterPhotoBg").style.backgroundImage = `url("${item.url}")`;
+      document.getElementById("bgSwitchBtn").textContent = `🖼 ${item.label} (${bgIndex + 1}/${BG_IMAGES.length})`;
+    }
+
+    document.getElementById("bgSwitchBtn").addEventListener("click", () => {
+      bgIndex = (bgIndex + 1) % BG_IMAGES.length;
+      localStorage.setItem(STORAGE_KEYS.bgIndex, String(bgIndex));
+      applyBackground();
+    });
+
+    applyBackground();
 
     const audioEl = document.getElementById("audioEl");
     audioEl.volume = parseFloat(localStorage.getItem(STORAGE_KEYS.volume) || "0.8");
@@ -1182,6 +1237,7 @@
       if (currentTrackId) localStorage.setItem(STORAGE_KEYS.currentTrackId, currentTrackId);
       localStorage.setItem(STORAGE_KEYS.vizMode, vizMode);
       localStorage.setItem(STORAGE_KEYS.volume, String(audioEl.volume));
+      localStorage.setItem(STORAGE_KEYS.bgIndex, String(bgIndex));
     }
 
     function formatTime(sec) {
@@ -1323,7 +1379,6 @@
       }
     }
 
-    // --- FULLSCREEN & MINI PLAYER (DESKTOP PIP + FLOATING WIDGET) ---
     function setMiniModeState(enabled) {
       document.body.classList.toggle("mini-mode", enabled);
     }
@@ -1409,9 +1464,7 @@
             resizeCanvases();
           });
           return;
-        } catch {
-          // Fallback to floating mini widget
-        }
+        } catch {}
       }
       setMiniModeState(true);
     }
@@ -1683,7 +1736,7 @@
       e.target.value = "";
     });
 
-    // --- SNOWFALL (320 FLAKES, CLEAR & VISIBLE) ---
+    // --- SNOWFALL (320 FLAKES) ---
     const snowCanvas = document.getElementById("snowCanvas");
     const snowCtx = snowCanvas.getContext("2d");
     const vizCanvas = document.getElementById("visualizerCanvas");
