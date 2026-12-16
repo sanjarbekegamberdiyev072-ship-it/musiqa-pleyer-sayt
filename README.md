@@ -1,7 +1,5 @@
 # ❄️ Musiqa Pleyer Pleylisti — Winter Edition 2027
 
-Doiraviy pleylist tuzilmasi va **Fisher-Yates** aralashtirish algoritmi asosida yaratilgan, **Apple Music / Glassmorphism** uslubidagi interaktiv veb-pleyer.
-
 **Aetheris Audio (Premium Winter Edition)** — qishki atmosfera, jonli audio vizualizator, ekvalayzer, pleylist boshqaruvi va onlayn qidiruv imkoniyatlariga ega zamonaviy web audio pleyer.
 
 🔗 **Jonli saytni ochish:** [Ko'k havola ustiga bosing!](https://sanjarbekegamberdiyev072-ship-it.github.io/musiqa-pleyer-sayt/)
