@@ -2211,17 +2211,13 @@
     onAuthStateChanged,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
-    signOut,
-    GoogleAuthProvider,
-    signInWithPopup
+    signOut
   } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
   import {
     getFirestore,
-    collection,
-    addDoc,
-    getDocs,
-    query,
-    orderBy,
+    doc,
+    setDoc,
+    getDoc,
     serverTimestamp
   } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -2237,7 +2233,6 @@
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
-  const googleProvider = new GoogleAuthProvider();
 
   function toAuthEmail(loginOrEmail) {
     const val = (loginOrEmail || "").trim().toLowerCase();
@@ -2247,7 +2242,7 @@
 
   function translateAuthError(err, passwordVal = "") {
     if (passwordVal.length > 0 && passwordVal.length < 6) {
-      return "Parol kamida 6 ta belgidan iborat bo‘lishi kerak (siz " + passwordVal.length + " ta belgi kiritdingiz).";
+      return `Parol kamida 6 ta belgidan iborat bo‘lishi kerak (siz ${passwordVal.length} ta belgi kiritdingiz).`;
     }
     const code = err?.code || "";
     switch (code) {
@@ -2262,10 +2257,6 @@
         return "Login/email yoki parol noto‘g‘ri.";
       case "auth/wrong-password":
         return "Parol noto‘g‘ri kiritildi.";
-      case "auth/popup-closed-by-user":
-        return "Google kirish oynasi yopib qo‘yildi. Qayta urinib ko‘ring.";
-      case "auth/popup-blocked":
-        return "Brauzer qalqib chiquvchi (popup) oynani blokladi. Sayt uchun popup’ga ruxsat bering.";
       case "auth/network-request-failed":
         return "Internet aloqasida xatolik yuz berdi. Tarmoqni tekshiring.";
       default:
@@ -2273,6 +2264,112 @@
     }
   }
 
+  // Pleyerning localStorage dagi barcha ma'lumotlarini yig'ish
+  function collectPlayerStorage() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || key.startsWith("firebase:")) continue;
+      data[key] = localStorage.getItem(key);
+    }
+    return data;
+  }
+
+  // Bulutdan kelgan ma'lumotlarni localStorage ga yozish
+  function applyPlayerStorage(cloudData) {
+    if (!cloudData || typeof cloudData !== "object") return false;
+    const keys = Object.keys(cloudData);
+    if (keys.length === 0) return false;
+
+    const currentKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && !k.startsWith("firebase:")) currentKeys.push(k);
+    }
+    currentKeys.forEach((k) => localStorage.removeItem(k));
+
+    keys.forEach((k) => {
+      if (typeof cloudData[k] === "string") {
+        localStorage.setItem(k, cloudData[k]);
+      }
+    });
+    return true;
+  }
+
+  let isApplyingRemote = false;
+
+  async function syncToCloud(uid) {
+    if (!uid || isApplyingRemote) return;
+    const statusEl = document.getElementById("cloudSyncStatus");
+    try {
+      const payload = collectPlayerStorage();
+      await setDoc(doc(db, "userPlayers", uid), {
+        storageData: payload,
+        updatedAt: serverTimestamp()
+      });
+      if (statusEl) {
+        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        statusEl.textContent = `Barcha qo‘shiqlar saqlandi (${now})`;
+        statusEl.style.color = "#86efac";
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = "Saqlashda xatolik: " + (err?.message || "");
+        statusEl.style.color = "#fca5a5";
+      }
+    }
+  }
+
+  async function loadFromCloud(uid, forceReload = false) {
+    const statusEl = document.getElementById("cloudSyncStatus");
+    try {
+      const snap = await getDoc(doc(db, "userPlayers", uid));
+      if (!snap.exists()) {
+        // Yangi akkaunt ochildi: joriy pleylistdagi barcha qo'shiqlarni darhol saqlaymiz
+        await syncToCloud(uid);
+        return;
+      }
+      const remoteStorage = snap.data()?.storageData || {};
+      const localJson = JSON.stringify(collectPlayerStorage());
+      const remoteJson = JSON.stringify(remoteStorage);
+
+      if (localJson !== remoteJson && Object.keys(remoteStorage).length > 0) {
+        isApplyingRemote = true;
+        applyPlayerStorage(remoteStorage);
+        sessionStorage.setItem("aetheris_cloud_loaded_" + uid, "1");
+        location.reload();
+        return;
+      }
+
+      if (forceReload) {
+        location.reload();
+        return;
+      }
+
+      if (statusEl) {
+        statusEl.textContent = "Barcha qo‘shiqlar bulut bilan sinxronlangan";
+        statusEl.style.color = "#86efac";
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = "Yuklashda xatolik: " + (err?.message || "");
+        statusEl.style.color = "#fca5a5";
+      }
+    }
+  }
+
+  // Pleyer localStorage o'zgartirganda avtomatik bulutga saqlash
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  let saveTimer = null;
+  localStorage.setItem = function (key, value) {
+    origSetItem(key, value);
+    if (!isApplyingRemote && auth.currentUser && key && !key.startsWith("firebase:")) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => syncToCloud(auth.currentUser.uid), 800);
+    }
+  };
+
+  // UI yaratish
   const panel = document.createElement("div");
   panel.id = "cloudAccountPanel";
   panel.style.cssText = `
@@ -2294,11 +2391,14 @@
 
   panel.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong id="cloudPanelTitle">Akkaunt</strong>
+      <strong>Akkaunt va Pleylist sinxronizatsiyasi</strong>
       <button id="cloudCloseBtn" type="button" style="background:none; border:none; color:#94a3b8; font-size:16px; cursor:pointer;">✕</button>
     </div>
 
     <div id="cloudAuthForm">
+      <div style="font-size:12px; color:#94a3b8; margin-bottom:10px; line-height:1.4;">
+        Akkaunt ochsangiz, pleyerdagi barcha qo‘shiqlar saqlanadi. Boshqa telefon yoki kompyuterdan kirganda hammasi tiklanadi.
+      </div>
       <div style="display:flex; gap:6px; margin-bottom:10px;">
         <button id="tabLoginBtn" type="button" style="flex:1; padding:6px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#f8fafc; cursor:pointer;">Kirish</button>
         <button id="tabRegisterBtn" type="button" style="flex:1; padding:6px; border-radius:8px; border:1px solid #2563eb; background:#2563eb; color:#fff; cursor:pointer;">Akkaunt ochish</button>
@@ -2310,32 +2410,24 @@
       <input id="cloudPasswordInput" type="password" autocomplete="new-password" placeholder="Parol (kamida 6 ta belgi)" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:8px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc;" />
       <input id="cloudPasswordConfirmInput" type="password" autocomplete="new-password" placeholder="Parolni 2-marta tasdiqlang" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc;" />
 
-      <button id="cloudSubmitBtn" type="button" style="width:100%; padding:9px; border-radius:8px; border:none; background:#2563eb; color:#fff; font-weight:600; cursor:pointer; margin-bottom:8px;">Parolni tasdiqlab akkaunt ochish</button>
-      <button id="cloudGoogleBtn" type="button" style="width:100%; padding:8px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#f8fafc; font-weight:500; cursor:pointer;">Google akkaunt bilan kirish</button>
+      <button id="cloudSubmitBtn" type="button" style="width:100%; padding:9px; border-radius:8px; border:none; background:#2563eb; color:#fff; font-weight:600; cursor:pointer;">Parolni tasdiqlab akkaunt ochish</button>
     </div>
 
     <div id="cloudUserSection" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
         <div>
           <div id="cloudUserEmail" style="font-weight:600; color:#f8fafc; word-break:break-all;"></div>
-          <div style="font-size:11px; color:#94a3b8;">Bulutda saqlanmoqda</div>
+          <div id="cloudSyncStatus" style="font-size:11px; color:#86efac; margin-top:2px;">Barcha qo‘shiqlar saqlanmoqda</div>
         </div>
-        <button id="cloudLogoutBtn" type="button" style="padding:6px 10px; border-radius:8px; border:1px solid #ef4444; background:rgba(239,68,68,0.15); color:#fca5a5; cursor:pointer;">Log out</button>
+        <button id="cloudLogoutBtn" type="button" style="padding:6px 10px; border-radius:8px; border:1px solid #ef4444; background:rgba(239,68,68,0.15); color:#fca5a5; cursor:pointer;">Chiqish</button>
       </div>
 
-      <div id="cloudSaveStatus" style="display:none; padding:7px 8px; border-radius:8px; margin-bottom:8px; font-size:12px;"></div>
-
-      <input id="cloudSongTitle" type="text" placeholder="Qo‘shiq nomi" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:7px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc;" />
-      <input id="cloudSongArtist" type="text" placeholder="Ijrochi" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:7px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc;" />
-      <input id="cloudSongUrl" type="text" placeholder="Audio havola (.mp3 / .wav)" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:9px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc;" />
-      <button id="cloudSaveSongBtn" type="button" style="width:100%; padding:8px; border-radius:8px; border:none; background:#16a34a; color:#fff; font-weight:600; cursor:pointer; margin-bottom:10px;">Akkauntga saqlash</button>
-
-      <div id="cloudSongsList" style="max-height:150px; overflow-y:auto; font-size:12px; color:#cbd5e1; border-top:1px solid #1e293b; padding-top:8px;">
-        Hali qo‘shiq saqlanmagan.
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button id="cloudSaveAllBtn" type="button" style="width:100%; padding:9px; border-radius:8px; border:none; background:#16a34a; color:#fff; font-weight:600; cursor:pointer;">Hozirgi barcha qo‘shiqlarni saqlash</button>
+        <button id="cloudRestoreAllBtn" type="button" style="width:100%; padding:8px; border-radius:8px; border:1px solid #3b82f6; background:rgba(37,99,235,0.18); color:#bfdbfe; font-weight:500; cursor:pointer;">Bulutdan qo‘shiqlarni yuklab olish</button>
       </div>
     </div>
   `;
-
   document.body.appendChild(panel);
 
   const badge = document.createElement("div");
@@ -2373,7 +2465,6 @@
   const submitBtn = document.getElementById("cloudSubmitBtn");
   const tabLoginBtn = document.getElementById("tabLoginBtn");
   const tabRegisterBtn = document.getElementById("tabRegisterBtn");
-  const saveStatus = document.getElementById("cloudSaveStatus");
 
   function showError(msg) {
     errorBox.textContent = msg;
@@ -2443,9 +2534,11 @@
           showError("Parollar bir xil emas! Ikkala maydonga ham bir xil parol kiriting.");
           return;
         }
-        await createUserWithEmailAndPassword(auth, email, pass);
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        await syncToCloud(cred.user.uid);
       } else {
-        await signInWithEmailAndPassword(auth, email, pass);
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        await loadFromCloud(cred.user.uid, true);
       }
       passInput.value = "";
       passConfirmInput.value = "";
@@ -2457,89 +2550,29 @@
     }
   });
 
-  document.getElementById("cloudGoogleBtn").addEventListener("click", async () => {
-    clearError();
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      showError(translateAuthError(err));
-    }
+  document.getElementById("cloudSaveAllBtn").addEventListener("click", async () => {
+    if (!auth.currentUser) return;
+    await syncToCloud(auth.currentUser.uid);
+  });
+
+  document.getElementById("cloudRestoreAllBtn").addEventListener("click", async () => {
+    if (!auth.currentUser) return;
+    await loadFromCloud(auth.currentUser.uid, true);
   });
 
   document.getElementById("cloudLogoutBtn").addEventListener("click", async () => {
     await signOut(auth);
   });
 
-  async function loadUserSongs(uid) {
-    const listEl = document.getElementById("cloudSongsList");
-    listEl.innerHTML = "Yuklanmoqda...";
-    try {
-      const q = query(collection(db, "users", uid, "songs"), orderBy("createdAt", "desc"));
-      const snap = await getDocs(q);
-      if (snap.empty) {
-        listEl.innerHTML = "Hali qo‘shiq saqlanmagan.";
-        return;
-      }
-      listEl.innerHTML = "";
-      snap.forEach((docSnap) => {
-        const d = docSnap.data();
-        const item = document.createElement("div");
-        item.style.cssText = "padding:5px 0; border-bottom:1px solid rgba(148,163,184,0.12);";
-        item.innerHTML = `<strong>${d.title || "Nomsiz"}</strong> — <span>${d.artist || "Noma’lum"}</span>`;
-        listEl.appendChild(item);
-      });
-    } catch (err) {
-      listEl.innerHTML = "Bazani o‘qishda xatolik: " + (err?.message || "");
-    }
-  }
-
-  document.getElementById("cloudSaveSongBtn").addEventListener("click", async () => {
-    const user = auth.currentUser;
-    if (!user) return;
-
-    const title = document.getElementById("cloudSongTitle").value.trim();
-    const artist = document.getElementById("cloudSongArtist").value.trim();
-    const url = document.getElementById("cloudSongUrl").value.trim();
-
-    if (!title) {
-      saveStatus.style.display = "block";
-      saveStatus.style.background = "rgba(239,68,68,0.16)";
-      saveStatus.style.color = "#fecaca";
-      saveStatus.textContent = "Qo‘shiq nomini kiriting.";
-      return;
-    }
-
-    try {
-      await addDoc(collection(db, "users", user.uid, "songs"), {
-        title,
-        artist,
-        url,
-        createdAt: serverTimestamp()
-      });
-      document.getElementById("cloudSongTitle").value = "";
-      document.getElementById("cloudSongArtist").value = "";
-      document.getElementById("cloudSongUrl").value = "";
-      saveStatus.style.display = "block";
-      saveStatus.style.background = "rgba(22,163,74,0.18)";
-      saveStatus.style.color = "#bbf7d0";
-      saveStatus.textContent = "Qo‘shiq akkauntga saqlandi!";
-      await loadUserSongs(user.uid);
-    } catch (err) {
-      saveStatus.style.display = "block";
-      saveStatus.style.background = "rgba(239,68,68,0.16)";
-      saveStatus.style.color = "#fecaca";
-      saveStatus.textContent = "Saqlashda xato: " + (err?.message || "");
-    }
-  });
-
   onAuthStateChanged(auth, async (user) => {
     if (user) {
-      document.getElementById("cloudBadgeText").textContent = user.email || "Akkaunt";
-      document.getElementById("cloudOpenBtn").textContent = "Bazani ochish";
+      const shortName = (user.email || "").replace("@aetheris.local", "");
+      document.getElementById("cloudBadgeText").textContent = shortName || "Akkaunt";
+      document.getElementById("cloudOpenBtn").textContent = "Pleylist sinxron";
       authForm.style.display = "none";
       userSection.style.display = "block";
-      document.getElementById("cloudUserEmail").textContent = user.email || "Foydalanuvchi";
-      await loadUserSongs(user.uid);
+      document.getElementById("cloudUserEmail").textContent = shortName || "Foydalanuvchi";
+      await loadFromCloud(user.uid, false);
     } else {
       document.getElementById("cloudBadgeText").textContent = "Mehmon (saqlanmaydi)";
       document.getElementById("cloudOpenBtn").textContent = "Kirish / Akkaunt";
