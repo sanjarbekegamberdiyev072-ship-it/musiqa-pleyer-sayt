@@ -2203,5 +2203,98 @@
     const initialDockPos = JSON.parse(localStorage.getItem('aetheris_dock_pos') || 'null');
     if (initialDockPos) applyDockPosition(initialDockPos.left, initialDockPos.top);
   </script>
+
+  <script>
+(function () {
+  const CPP_API_URL = 'http://localhost:3000';
+
+  function safeGet(name, fallback) {
+    try {
+      const val = Function('return typeof ' + name + ' !== "undefined" ? ' + name + ' : undefined;')();
+      return val !== undefined ? val : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function safeSet(name, value) {
+    try {
+      Function('v', 'if (typeof ' + name + ' !== "undefined") { ' + name + ' = v; }')(value);
+    } catch (_) {}
+  }
+
+  function buildPlayerPayload() {
+    return {
+      app: 'Aetheris Audio — Winter Edition',
+      exportedAt: new Date().toISOString(),
+      favorites: safeGet('favorites', []),
+      recentlyPlayed: safeGet('recentlyPlayed', []),
+      customPlaylists: safeGet('customPlaylists', []),
+      lyricsMap: safeGet('lyricsMap', {}),
+      savedTracksMeta: safeGet('savedTracksMeta', []),
+      bgIndex: safeGet('bgIndex', 0),
+      snowMode: safeGet('snowMode', 'storm'),
+      speedIndex: safeGet('speedIndex', 1)
+    };
+  }
+
+  window.saveToCppBackend = async function saveToCppBackend() {
+    try {
+      const res = await fetch(`${CPP_API_URL}/api/state`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPlayerPayload())
+      });
+      if (!res.ok) return { ok: false, status: res.status };
+      return await res.json();
+    } catch (_) {
+      return { ok: false, offline: true };
+    }
+  };
+
+  window.loadFromCppBackend = async function loadFromCppBackend() {
+    try {
+      const res = await fetch(`${CPP_API_URL}/api/state`);
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || !data.ok || !data.state) return false;
+
+      const s = data.state;
+      if (Array.isArray(s.favorites)) safeSet('favorites', s.favorites);
+      if (Array.isArray(s.recentlyPlayed)) safeSet('recentlyPlayed', s.recentlyPlayed);
+      if (Array.isArray(s.customPlaylists)) safeSet('customPlaylists', s.customPlaylists);
+      if (s.lyricsMap && typeof s.lyricsMap === 'object') safeSet('lyricsMap', s.lyricsMap);
+      if (Array.isArray(s.savedTracksMeta)) safeSet('savedTracksMeta', s.savedTracksMeta);
+      if (typeof s.bgIndex === 'number') safeSet('bgIndex', s.bgIndex);
+      if (typeof s.snowMode === 'string') safeSet('snowMode', s.snowMode);
+      if (typeof s.speedIndex === 'number') safeSet('speedIndex', s.speedIndex);
+
+      if (typeof window.renderPlaylist === 'function') {
+        window.renderPlaylist();
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+
+  // Agar sahifada saveMeta() mavjud bo'lsa, chaqirilganda C++ backendga ham yuboradi
+  if (typeof window.saveMeta === 'function' && !window.saveMeta.__cppHooked) {
+    const originalSaveMeta = window.saveMeta;
+    const hookedSaveMeta = function (...args) {
+      const result = originalSaveMeta.apply(this, args);
+      window.saveToCppBackend();
+      return result;
+    };
+    hookedSaveMeta.__cppHooked = true;
+    window.saveMeta = hookedSaveMeta;
+  }
+
+  // Sahifa yuklanganda backenddagi ma'lumotlarni tortib olishga harakat qiladi
+  window.addEventListener('DOMContentLoaded', () => {
+    window.loadFromCppBackend();
+  });
+})();
+</script>
 </body>
 </html>
