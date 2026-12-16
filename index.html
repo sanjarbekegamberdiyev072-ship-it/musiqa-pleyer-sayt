@@ -44,8 +44,8 @@
       z-index: 0;
       overflow: hidden;
       background:
-        radial-gradient(circle at 78% 18%, rgba(168, 85, 247, 0.14), transparent 40%),
-        radial-gradient(circle at 22% 24%, rgba(56, 189, 248, 0.16), transparent 45%),
+        radial-gradient(circle at 78% 18%, rgba(168, 85, 247, 0.16), transparent 42%),
+        radial-gradient(circle at 22% 24%, rgba(56, 189, 248, 0.18), transparent 46%),
         linear-gradient(180deg, #050a14 0%, #091529 48%, #0c1b30 100%);
     }
 
@@ -53,8 +53,8 @@
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(ellipse 65% 35% at 50% 10%, rgba(125, 211, 252, 0.12), transparent 70%),
-        radial-gradient(circle at 85% 68%, rgba(251, 191, 36, 0.08), transparent 28%);
+        radial-gradient(ellipse 65% 35% at 50% 10%, rgba(125, 211, 252, 0.14), transparent 70%),
+        radial-gradient(circle at 85% 68%, rgba(251, 191, 36, 0.09), transparent 28%);
       pointer-events: none;
     }
 
@@ -64,6 +64,7 @@
       right: -4%;
       bottom: 0;
       pointer-events: none;
+      z-index: 1;
     }
 
     .forest-far {
@@ -82,27 +83,29 @@
       opacity: 0.95;
     }
 
-    .snow-canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-
     .winter-scrim {
       position: absolute;
       inset: 0;
+      z-index: 2;
       background:
-        linear-gradient(90deg, rgba(4, 9, 18, 0.72) 0%, rgba(4, 9, 18, 0.36) 50%, rgba(4, 9, 18, 0.72) 100%),
-        linear-gradient(180deg, rgba(4, 9, 18, 0.45) 0%, rgba(4, 9, 18, 0.18) 45%, rgba(4, 9, 18, 0.78) 100%);
+        linear-gradient(90deg, rgba(4, 9, 18, 0.58) 0%, rgba(4, 9, 18, 0.22) 50%, rgba(4, 9, 18, 0.58) 100%),
+        linear-gradient(180deg, rgba(4, 9, 18, 0.30) 0%, rgba(4, 9, 18, 0.10) 45%, rgba(4, 9, 18, 0.68) 100%);
+      pointer-events: none;
+    }
+
+    .snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
       pointer-events: none;
     }
 
     /* MAIN DESKTOP SHELL (1920x1080 OPTIMIZED) */
     .app-shell {
       position: relative;
-      z-index: 2;
+      z-index: 4;
       width: 100%;
       height: 100%;
       display: grid;
@@ -111,6 +114,18 @@
       padding: 16px 24px;
       max-width: 1920px;
       margin: 0 auto;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    body.mini-mode .app-shell {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.97);
+    }
+
+    body.mini-mode #cloudAccountBadge,
+    body.mini-mode #cloudAccountPanel {
+      display: none !important;
     }
 
     .glass {
@@ -129,12 +144,14 @@
       justify-content: space-between;
       padding: 0 22px;
       border-radius: 16px;
+      gap: 14px;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
+      flex-shrink: 0;
     }
 
     .brand-icon {
@@ -165,7 +182,8 @@
     }
 
     .search-box {
-      width: 380px;
+      width: 320px;
+      max-width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -191,19 +209,21 @@
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .pill-btn {
       background: rgba(15, 28, 52, 0.65);
       border: 1px solid var(--glass-border);
       color: var(--text-main);
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 11px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
+      white-space: nowrap;
     }
 
     .pill-btn:hover {
@@ -730,6 +750,84 @@
       width: 100px;
     }
 
+    /* FLOATING MINI PLAYER WIDGET */
+    .floating-mini-player {
+      position: fixed;
+      right: 28px;
+      bottom: 28px;
+      z-index: 60;
+      width: 360px;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: rgba(10, 19, 36, 0.9);
+      backdrop-filter: blur(24px) saturate(150%);
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      border: 1px solid rgba(125, 211, 252, 0.42);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 28px rgba(56, 189, 248, 0.22);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    body.mini-mode .floating-mini-player {
+      display: flex;
+    }
+
+    .mini-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mini-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mini-identity img {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(186, 230, 253, 0.3);
+    }
+
+    .mini-titles {
+      min-width: 0;
+    }
+
+    .mini-titles .m-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-titles .m-artist {
+      font-size: 11.5px;
+      color: var(--ice-cyan);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-win-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
     /* MODAL FOR ADDING URL TRACK */
     .modal-backdrop {
       position: fixed;
@@ -800,31 +898,30 @@
     <!-- Mid forest with warm distant village lights -->
     <svg class="forest-layer forest-mid" viewBox="0 0 1920 360" preserveAspectRatio="none">
       <path fill="#081426" d="M0,360 L0,190 L55,95 L110,185 L185,75 L260,185 L340,105 L420,195 L510,80 L600,190 L690,115 L780,195 L880,85 L980,190 L1080,105 L1180,195 L1280,90 L1380,190 L1490,95 L1600,195 L1710,85 L1820,190 L1920,120 L1920,360 Z"/>
-      <!-- Warm distant lights -->
-      <circle cx="245" cy="245" r="3" fill="#fbbf24" opacity="0.85"/>
-      <circle cx="258" cy="252" r="2.2" fill="#fde68a" opacity="0.75"/>
-      <circle cx="625" cy="258" r="2.8" fill="#fbbf24" opacity="0.8"/>
-      <circle cx="1145" cy="242" r="3.2" fill="#fbbf24" opacity="0.85"/>
-      <circle cx="1162" cy="250" r="2.2" fill="#fde68a" opacity="0.7"/>
-      <circle cx="1560" cy="254" r="3" fill="#fbbf24" opacity="0.8"/>
+      <circle cx="245" cy="245" r="3.2" fill="#fbbf24" opacity="0.9"/>
+      <circle cx="258" cy="252" r="2.4" fill="#fde68a" opacity="0.8"/>
+      <circle cx="625" cy="258" r="3" fill="#fbbf24" opacity="0.85"/>
+      <circle cx="1145" cy="242" r="3.4" fill="#fbbf24" opacity="0.9"/>
+      <circle cx="1162" cy="250" r="2.4" fill="#fde68a" opacity="0.78"/>
+      <circle cx="1560" cy="254" r="3.2" fill="#fbbf24" opacity="0.85"/>
     </svg>
 
     <!-- Near snow-dusted pines -->
     <svg class="forest-layer forest-near" viewBox="0 0 1920 280" preserveAspectRatio="none">
       <path fill="#050d1a" d="M0,280 L0,140 L48,52 L96,140 L155,36 L214,142 L285,58 L356,148 L440,42 L524,146 L615,62 L706,150 L805,45 L904,146 L1010,56 L1116,150 L1225,40 L1334,146 L1445,54 L1556,148 L1670,42 L1784,145 L1875,65 L1920,130 L1920,280 Z"/>
-      <!-- Snow caps -->
-      <path fill="#cbd5e1" opacity="0.22" d="M155,36 L132,76 L155,68 L178,76 Z"/>
-      <path fill="#cbd5e1" opacity="0.22" d="M440,42 L415,84 L440,75 L465,84 Z"/>
-      <path fill="#cbd5e1" opacity="0.22" d="M1225,40 L1200,82 L1225,73 L1250,82 Z"/>
-      <path fill="#cbd5e1" opacity="0.22" d="M1670,42 L1645,84 L1670,75 L1695,84 Z"/>
+      <path fill="#cbd5e1" opacity="0.24" d="M155,36 L132,76 L155,68 L178,76 Z"/>
+      <path fill="#cbd5e1" opacity="0.24" d="M440,42 L415,84 L440,75 L465,84 Z"/>
+      <path fill="#cbd5e1" opacity="0.24" d="M1225,40 L1200,82 L1225,73 L1250,82 Z"/>
+      <path fill="#cbd5e1" opacity="0.24" d="M1670,42 L1645,84 L1670,75 L1695,84 Z"/>
     </svg>
 
-    <canvas id="snowCanvas" class="snow-canvas"></canvas>
     <div class="winter-scrim"></div>
   </div>
 
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+
   <!-- MAIN DESKTOP INTERFACE -->
-  <div class="app-shell">
+  <div id="mainAppShell" class="app-shell">
     <!-- TOP BAR -->
     <header class="topbar glass">
       <div class="brand">
@@ -846,6 +943,8 @@
           + MP3 fayl
           <input id="mp3FileInput" type="file" accept="audio/*" multiple hidden />
         </label>
+        <button id="miniPlayerBtn" class="pill-btn" type="button" title="Mini pleyerga o‘tkazish">🗕 Mini pleyer</button>
+        <button id="fullscreenBtn" class="pill-btn" type="button" title="Kattalashtirish / Kichiklashtirish">⛶ Kattalashtirish</button>
       </div>
     </header>
 
@@ -954,6 +1053,27 @@
     </footer>
   </div>
 
+  <!-- FLOATING MINI PLAYER WIDGET -->
+  <div id="floatingMiniPlayer" class="floating-mini-player">
+    <div class="mini-top-row">
+      <div class="mini-identity">
+        <img id="floatMiniCover" src="" alt="Cover" />
+        <div class="mini-titles">
+          <div id="floatMiniTitle" class="m-title">Trek tanlanmagan</div>
+          <div id="floatMiniArtist" class="m-artist">Mini Pleyer</div>
+        </div>
+      </div>
+      <div class="mini-win-btns">
+        <button id="restoreFromMiniBtn" class="pill-btn active" type="button" title="Kattalashtirish">⤢ Ochish</button>
+      </div>
+    </div>
+    <div class="mini-ctrl-row">
+      <button id="miniPrevBtn" class="ctrl-btn" type="button">⏮</button>
+      <button id="miniPlayBtn" class="play-btn" type="button">▶</button>
+      <button id="miniNextBtn" class="ctrl-btn" type="button">⏭</button>
+    </div>
+  </div>
+
   <!-- ADD URL MODAL -->
   <div id="addUrlModal" class="modal-backdrop">
     <div class="modal-card">
@@ -971,7 +1091,6 @@
   <audio id="audioEl" crossorigin="anonymous" preload="metadata"></audio>
 
   <script>
-    // --- DEFAULT WINTER TRACKS (SYNTHESIZED FALLBACK + REAL STREAM SAMPLES) ---
     function makeWinterCoverSvg(title, artist, accentA, accentB) {
       const svg = `
         <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
@@ -1045,11 +1164,12 @@
 
     let tracks = loadJson(STORAGE_KEYS.tracks, DEFAULT_TRACKS);
     let playlists = loadJson(STORAGE_KEYS.playlists, DEFAULT_PLAYLISTS);
-    let activeFilter = "all"; // "all" | "favorites" | playlistId
+    let activeFilter = "all";
     let searchQuery = "";
     let vizMode = localStorage.getItem(STORAGE_KEYS.vizMode) || "circular";
     let currentTrackId = localStorage.getItem(STORAGE_KEYS.currentTrackId) || (tracks[0] && tracks[0].id) || null;
     let isPlaying = false;
+    let pipWindowRef = null;
 
     const audioEl = document.getElementById("audioEl");
     audioEl.volume = parseFloat(localStorage.getItem(STORAGE_KEYS.volume) || "0.8");
@@ -1088,6 +1208,16 @@
           t.artist.toLowerCase().includes(q);
         return matchesFilter && matchesQuery;
       });
+    }
+
+    function updatePlayButtonsUI() {
+      const symbol = isPlaying ? "❚❚" : "▶";
+      document.getElementById("playPauseBtn").textContent = symbol;
+      document.getElementById("miniPlayBtn").textContent = symbol;
+      if (pipWindowRef && !pipWindowRef.closed) {
+        const pipBtn = pipWindowRef.document.getElementById("pipPlayBtn");
+        if (pipBtn) pipBtn.textContent = symbol;
+      }
     }
 
     function renderAll() {
@@ -1175,10 +1305,145 @@
       document.getElementById("miniCover").src = trk.cover;
       document.getElementById("miniTitle").textContent = trk.title;
       document.getElementById("miniArtist").textContent = trk.artist;
+      document.getElementById("floatMiniCover").src = trk.cover;
+      document.getElementById("floatMiniTitle").textContent = trk.title;
+      document.getElementById("floatMiniArtist").textContent = trk.artist;
+
+      if (pipWindowRef && !pipWindowRef.closed) {
+        const pCover = pipWindowRef.document.getElementById("pipCover");
+        const pTitle = pipWindowRef.document.getElementById("pipTitle");
+        const pArtist = pipWindowRef.document.getElementById("pipArtist");
+        if (pCover) pCover.src = trk.cover;
+        if (pTitle) pTitle.textContent = trk.title;
+        if (pArtist) pArtist.textContent = trk.artist;
+      }
+
       if (loadSrc && audioEl.src !== trk.url) {
         audioEl.src = trk.url;
       }
     }
+
+    // --- FULLSCREEN & MINI PLAYER (DESKTOP PIP + FLOATING WIDGET) ---
+    function setMiniModeState(enabled) {
+      document.body.classList.toggle("mini-mode", enabled);
+    }
+
+    async function enterMiniPlayer() {
+      const trk = getCurrentTrack();
+      if ("documentPictureInPicture" in window && typeof window.documentPictureInPicture.requestWindow === "function") {
+        try {
+          if (pipWindowRef && !pipWindowRef.closed) {
+            pipWindowRef.focus();
+            return;
+          }
+          const pipWin = await window.documentPictureInPicture.requestWindow({
+            width: 390,
+            height: 155
+          });
+          pipWindowRef = pipWin;
+          setMiniModeState(true);
+
+          pipWin.document.head.innerHTML = `
+            <style>
+              * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+              body {
+                background: linear-gradient(135deg, #071326 0%, #111c38 100%);
+                color: #f8fafc;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                padding: 14px;
+                border: 1px solid rgba(125,211,252,0.3);
+              }
+              .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+              .info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+              img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; }
+              .title { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 195px; }
+              .artist { font-size: 11.5px; color: #7dd3fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 195px; }
+              button {
+                border: 1px solid rgba(125,211,252,0.35);
+                background: rgba(56,189,248,0.18);
+                color: #fff;
+                border-radius: 10px;
+                padding: 6px 10px;
+                cursor: pointer;
+                font-size: 12px;
+                font-weight: 600;
+              }
+              .ctrls { display: flex; align-items: center; justify-content: center; gap: 14px; }
+              .play {
+                width: 42px; height: 42px; border-radius: 50%;
+                background: linear-gradient(135deg, #38bdf8, #a855f7);
+                border: none; font-size: 15px; padding: 0;
+              }
+            </style>
+          `;
+          pipWin.document.body.innerHTML = `
+            <div class="top">
+              <div class="info">
+                <img id="pipCover" src="${trk ? trk.cover : ""}" alt="Cover" />
+                <div>
+                  <div id="pipTitle" class="title">${trk ? trk.title : "Trek tanlanmagan"}</div>
+                  <div id="pipArtist" class="artist">${trk ? trk.artist : "Mini Pleyer"}</div>
+                </div>
+              </div>
+              <button id="pipExpandBtn" type="button">⤢ Kattalashtir</button>
+            </div>
+            <div class="ctrls">
+              <button id="pipPrevBtn" type="button">⏮</button>
+              <button id="pipPlayBtn" class="play" type="button">${isPlaying ? "❚❚" : "▶"}</button>
+              <button id="pipNextBtn" type="button">⏭</button>
+            </div>
+          `;
+
+          pipWin.document.getElementById("pipPlayBtn").addEventListener("click", togglePlay);
+          pipWin.document.getElementById("pipPrevBtn").addEventListener("click", () => stepTrack(-1));
+          pipWin.document.getElementById("pipNextBtn").addEventListener("click", () => stepTrack(1));
+          pipWin.document.getElementById("pipExpandBtn").addEventListener("click", () => {
+            pipWin.close();
+          });
+          pipWin.addEventListener("pagehide", () => {
+            pipWindowRef = null;
+            setMiniModeState(false);
+            resizeCanvases();
+          });
+          return;
+        } catch {
+          // Fallback to floating mini widget
+        }
+      }
+      setMiniModeState(true);
+    }
+
+    function exitMiniPlayer() {
+      if (pipWindowRef && !pipWindowRef.closed) {
+        pipWindowRef.close();
+      }
+      pipWindowRef = null;
+      setMiniModeState(false);
+      resizeCanvases();
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch {}
+    }
+
+    document.getElementById("miniPlayerBtn").addEventListener("click", enterMiniPlayer);
+    document.getElementById("restoreFromMiniBtn").addEventListener("click", exitMiniPlayer);
+    document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
+
+    document.addEventListener("fullscreenchange", () => {
+      const btn = document.getElementById("fullscreenBtn");
+      btn.textContent = document.fullscreenElement ? "🗗 Kichiklashtirish" : "⛶ Kattalashtirish";
+      resizeCanvases();
+    });
 
     // --- WEB AUDIO API ANALYSER ---
     let audioCtx = null;
@@ -1206,9 +1471,7 @@
           srcNode.connect(analyser);
           analyser.connect(audioCtx.destination);
           sourceConnected = true;
-        } catch {
-          // Fallback if CORS blocks media element node
-        }
+        } catch {}
       }
     }
 
@@ -1224,10 +1487,10 @@
         ensureAudioAnalyser();
         await audioEl.play();
         isPlaying = true;
-        document.getElementById("playPauseBtn").textContent = "❚❚";
+        updatePlayButtonsUI();
       } catch {
         isPlaying = false;
-        document.getElementById("playPauseBtn").textContent = "▶";
+        updatePlayButtonsUI();
       }
     }
 
@@ -1242,15 +1505,15 @@
           ensureAudioAnalyser();
           await audioEl.play();
           isPlaying = true;
-          document.getElementById("playPauseBtn").textContent = "❚❚";
+          updatePlayButtonsUI();
         } catch {
           isPlaying = false;
-          document.getElementById("playPauseBtn").textContent = "▶";
+          updatePlayButtonsUI();
         }
       } else {
         audioEl.pause();
         isPlaying = false;
-        document.getElementById("playPauseBtn").textContent = "▶";
+        updatePlayButtonsUI();
       }
     }
 
@@ -1262,8 +1525,11 @@
     }
 
     document.getElementById("playPauseBtn").addEventListener("click", togglePlay);
+    document.getElementById("miniPlayBtn").addEventListener("click", togglePlay);
     document.getElementById("prevBtn").addEventListener("click", () => stepTrack(-1));
+    document.getElementById("miniPrevBtn").addEventListener("click", () => stepTrack(-1));
     document.getElementById("nextBtn").addEventListener("click", () => stepTrack(1));
+    document.getElementById("miniNextBtn").addEventListener("click", () => stepTrack(1));
 
     audioEl.addEventListener("timeupdate", () => {
       const dur = audioEl.duration || 0;
@@ -1278,11 +1544,11 @@
     audioEl.addEventListener("ended", () => stepTrack(1));
     audioEl.addEventListener("pause", () => {
       isPlaying = false;
-      document.getElementById("playPauseBtn").textContent = "▶";
+      updatePlayButtonsUI();
     });
     audioEl.addEventListener("play", () => {
       isPlaying = true;
-      document.getElementById("playPauseBtn").textContent = "❚❚";
+      updatePlayButtonsUI();
     });
 
     document.getElementById("seekBar").addEventListener("input", (e) => {
@@ -1333,7 +1599,6 @@
       renderAll();
     });
 
-    // MP3 local upload
     document.getElementById("mp3FileInput").addEventListener("change", (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
@@ -1357,7 +1622,6 @@
       e.target.value = "";
     });
 
-    // URL modal
     const modalEl = document.getElementById("addUrlModal");
     document.getElementById("openAddUrlBtn").addEventListener("click", () => {
       modalEl.style.display = "flex";
@@ -1391,7 +1655,6 @@
       modalEl.style.display = "none";
     });
 
-    // JSON Export / Import
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
       const payload = JSON.stringify({ tracks, playlists }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
@@ -1420,41 +1683,48 @@
       e.target.value = "";
     });
 
-    // --- SNOWFALL ANIMATION (LIGHTWEIGHT FOR 1920x1080) ---
+    // --- SNOWFALL (320 FLAKES, CLEAR & VISIBLE) ---
     const snowCanvas = document.getElementById("snowCanvas");
     const snowCtx = snowCanvas.getContext("2d");
+    const vizCanvas = document.getElementById("visualizerCanvas");
+    const vizCtx = vizCanvas.getContext("2d");
     let snowflakes = [];
+
+    function createFlake(w, h, randomY = true) {
+      const layer = Math.random();
+      return {
+        x: Math.random() * w,
+        y: randomY ? Math.random() * h : -14,
+        r: layer > 0.72 ? 2.6 + Math.random() * 2.4 : 1.4 + Math.random() * 1.7,
+        vy: layer > 0.72 ? 0.95 + Math.random() * 1.25 : 0.48 + Math.random() * 0.88,
+        vx: -0.45 + Math.random() * 0.9,
+        swayPhase: Math.random() * Math.PI * 2,
+        alpha: layer > 0.72 ? 0.72 + Math.random() * 0.28 : 0.45 + Math.random() * 0.4
+      };
+    }
 
     function resizeCanvases() {
       snowCanvas.width = window.innerWidth;
       snowCanvas.height = window.innerHeight;
       if (snowflakes.length === 0) {
-        snowflakes = Array.from({ length: 110 }, () => ({
-          x: Math.random() * snowCanvas.width,
-          y: Math.random() * snowCanvas.height,
-          r: 1.1 + Math.random() * 2.4,
-          vy: 0.45 + Math.random() * 1.1,
-          vx: -0.25 + Math.random() * 0.5,
-          alpha: 0.25 + Math.random() * 0.55
-        }));
+        snowflakes = Array.from({ length: 320 }, () => createFlake(snowCanvas.width, snowCanvas.height, true));
       }
-      const box = document.getElementById("visualizerCanvas").parentElement;
-      const vizCanvas = document.getElementById("visualizerCanvas");
-      vizCanvas.width = box.clientWidth;
-      vizCanvas.height = box.clientHeight;
+      const box = vizCanvas.parentElement;
+      if (box && box.clientWidth > 0 && box.clientHeight > 0) {
+        vizCanvas.width = box.clientWidth;
+        vizCanvas.height = box.clientHeight;
+      }
     }
 
     window.addEventListener("resize", resizeCanvases);
     resizeCanvases();
 
-    // --- LIVE AUDIO VISUALIZER RENDERER ---
-    const vizCanvas = document.getElementById("visualizerCanvas");
-    const vizCtx = vizCanvas.getContext("2d");
     const fakeBars = new Array(72).fill(0.08);
 
     function drawVisualizer() {
       const w = vizCanvas.width;
       const h = vizCanvas.height;
+      if (!w || !h) return;
       vizCtx.clearRect(0, 0, w, h);
 
       let hasRealAudio = false;
@@ -1475,7 +1745,6 @@
             target = 0.25 + 0.45 * Math.abs(Math.sin(t + i * 0.22)) * Math.abs(Math.cos(t * 0.6 - i * 0.11));
           }
         }
-        // Smoothly decay to resting state when paused
         const speed = isPlaying ? 0.24 : 0.1;
         fakeBars[i] += (target - fakeBars[i]) * speed;
       }
@@ -1485,7 +1754,6 @@
         const cy = h / 2;
         const baseRadius = Math.min(w, h) * 0.22;
 
-        // Ambient frost/violet glow ring
         const gradRing = vizCtx.createRadialGradient(cx, cy, baseRadius * 0.4, cx, cy, baseRadius * 1.85);
         gradRing.addColorStop(0, "rgba(125, 211, 252, 0.14)");
         gradRing.addColorStop(0.65, "rgba(168, 85, 247, 0.10)");
@@ -1518,7 +1786,6 @@
           vizCtx.stroke();
         }
       } else {
-        // Equalizer Bars mode
         const barCount = 64;
         const marginX = w * 0.06;
         const usableW = w - marginX * 2;
@@ -1548,17 +1815,17 @@
     }
 
     function animateFrame() {
-      // Snow
       snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
       for (const f of snowflakes) {
-        f.x += f.vx;
+        f.swayPhase += 0.015;
+        f.x += f.vx + Math.sin(f.swayPhase) * 0.25;
         f.y += f.vy;
-        if (f.y > snowCanvas.height + 10) {
-          f.y = -10;
+        if (f.y > snowCanvas.height + 14) {
+          f.y = -14;
           f.x = Math.random() * snowCanvas.width;
         }
-        if (f.x < -10) f.x = snowCanvas.width + 10;
-        if (f.x > snowCanvas.width + 10) f.x = -10;
+        if (f.x < -14) f.x = snowCanvas.width + 14;
+        if (f.x > snowCanvas.width + 14) f.x = -14;
 
         snowCtx.fillStyle = `rgba(240, 249, 255, ${f.alpha})`;
         snowCtx.beginPath();
