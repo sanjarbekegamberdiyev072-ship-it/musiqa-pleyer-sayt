@@ -2206,94 +2206,236 @@
 
   <script>
 (function () {
-  const CPP_API_URL = 'http://localhost:3000';
+  const API_BASE = 'http://localhost:3000';
+  const TOKEN_KEY = 'aetheris_auth_token';
 
-  function safeGet(name, fallback) {
-    try {
-      const val = Function('return typeof ' + name + ' !== "undefined" ? ' + name + ' : undefined;')();
-      return val !== undefined ? val : fallback;
-    } catch (_) {
-      return fallback;
+  let currentToken = localStorage.getItem(TOKEN_KEY) || '';
+  let currentUser = null;
+  let modalOpen = false;
+
+  const badge = document.createElement('div');
+  badge.id = 'aetheris-user-badge';
+  badge.style.cssText = [
+    'position:fixed',
+    'right:16px',
+    'bottom:16px',
+    'z-index:99998',
+    'display:flex',
+    'align-items:center',
+    'gap:8px',
+    'background:rgba(15, 23, 42, 0.92)',
+    'color:#f8fafc',
+    'border:1px solid rgba(148, 163, 184, 0.35)',
+    'border-radius:999px',
+    'padding:8px 14px',
+    'box-shadow:0 8px 24px rgba(0,0,0,0.35)',
+    'font-family:system-ui,-apple-system,sans-serif',
+    'font-size:12px'
+  ].join(';');
+  document.body.appendChild(badge);
+
+  const modal = document.createElement('div');
+  modal.id = 'aetheris-account-modal';
+  modal.style.cssText = [
+    'position:fixed',
+    'right:16px',
+    'bottom:64px',
+    'z-index:99999',
+    'display:none',
+    'width:350px',
+    'max-width:calc(100vw - 32px)',
+    'background:rgba(15, 23, 42, 0.98)',
+    'color:#f8fafc',
+    'border:1px solid rgba(148, 163, 184, 0.35)',
+    'border-radius:14px',
+    'padding:14px',
+    'box-shadow:0 14px 36px rgba(0,0,0,0.5)',
+    'font-family:system-ui,-apple-system,sans-serif',
+    'font-size:13px'
+  ].join(';');
+  document.body.appendChild(modal);
+
+  function setToken(tok) {
+    currentToken = tok || '';
+    if (currentToken) localStorage.setItem(TOKEN_KEY, currentToken);
+    else localStorage.removeItem(TOKEN_KEY);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  async function apiCall(path, method = 'GET', payload = null) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (currentToken) headers['Authorization'] = 'Bearer ' + currentToken;
+    const res = await fetch(API_BASE + path, {
+      method,
+      headers,
+      body: payload ? JSON.stringify(payload) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || ('Xato: ' + res.status));
+    }
+    return data;
+  }
+
+  async function saveAccountTracks() {
+    if (!currentToken || !currentUser) return;
+    await apiCall('/api/user-data', 'POST', {
+      savedTracks: currentUser.savedTracks || [],
+      state: currentUser.state || {}
+    });
+  }
+
+  function renderBadge() {
+    if (currentUser) {
+      badge.innerHTML = `
+        <span style="color:#38bdf8;font-weight:600;">@${escapeHtml(currentUser.username)}</span>
+        <button id="badge-open" style="padding:4px 9px;border:none;border-radius:999px;background:#2563eb;color:#fff;cursor:pointer;font-size:11px;font-weight:600;">Saqlanganlar</button>
+        <button id="badge-logout" style="padding:4px 9px;border:none;border-radius:999px;background:#dc2626;color:#fff;cursor:pointer;font-size:11px;font-weight:600;">Log out</button>
+      `;
+      document.getElementById('badge-open').onclick = () => {
+        modalOpen = !modalOpen;
+        modal.style.display = modalOpen ? 'block' : 'none';
+        if (modalOpen) renderModal();
+      };
+      document.getElementById('badge-logout').onclick = async () => {
+        try { await apiCall('/api/logout', 'POST'); } catch (_) {}
+        setToken('');
+        currentUser = null;
+        renderBadge();
+        if (modalOpen) renderModal();
+      };
+    } else {
+      badge.innerHTML = `
+        <span style="color:#94a3b8;">Mehmon (saqlanmaydi)</span>
+        <button id="badge-auth" style="padding:5px 11px;border:none;border-radius:999px;background:#2563eb;color:#fff;cursor:pointer;font-size:11px;font-weight:600;">Akkaunt / Kirish</button>
+      `;
+      document.getElementById('badge-auth').onclick = () => {
+        modalOpen = !modalOpen;
+        modal.style.display = modalOpen ? 'block' : 'none';
+        if (modalOpen) renderModal();
+      };
     }
   }
 
-  function safeSet(name, value) {
-    try {
-      Function('v', 'if (typeof ' + name + ' !== "undefined") { ' + name + ' = v; }')(value);
-    } catch (_) {}
-  }
+  function renderModal(errMsg = '') {
+    if (!currentUser) {
+      modal.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong>Ixtiyoriy Akkaunt</strong>
+          <button id="m-close" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:15px;">✕</button>
+        </div>
+        <div style="color:#94a3b8;font-size:11px;margin-bottom:10px;">
+          Akkauntsiz ham eshitaverasiz. Akkaunt ochsangiz qo'shiqlaringiz serverda to'liq saqlanadi.
+        </div>
+        ${errMsg ? `<div style="color:#fca5a5;font-size:12px;margin-bottom:8px;">${escapeHtml(errMsg)}</div>` : ''}
+        <input id="m-user" type="text" placeholder="Login" style="width:100%;box-sizing:border-box;padding:8px;margin-bottom:8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;" />
+        <input id="m-pass" type="password" placeholder="Parol" style="width:100%;box-sizing:border-box;padding:8px;margin-bottom:10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;" />
+        <div style="display:flex;gap:8px;">
+          <button id="m-login" style="flex:1;padding:8px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;">Kirish</button>
+          <button id="m-reg" style="flex:1;padding:8px;border:1px solid #475569;border-radius:8px;background:#334155;color:#fff;font-weight:600;cursor:pointer;">Akkaunt ochish</button>
+        </div>
+      `;
+      document.getElementById('m-close').onclick = () => { modalOpen = false; modal.style.display = 'none'; };
 
-  function buildPlayerPayload() {
-    return {
-      app: 'Aetheris Audio — Winter Edition',
-      exportedAt: new Date().toISOString(),
-      favorites: safeGet('favorites', []),
-      recentlyPlayed: safeGet('recentlyPlayed', []),
-      customPlaylists: safeGet('customPlaylists', []),
-      lyricsMap: safeGet('lyricsMap', {}),
-      savedTracksMeta: safeGet('savedTracksMeta', []),
-      bgIndex: safeGet('bgIndex', 0),
-      snowMode: safeGet('snowMode', 'storm'),
-      speedIndex: safeGet('speedIndex', 1)
+      const authAction = async (path) => {
+        const u = document.getElementById('m-user').value.trim();
+        const p = document.getElementById('m-pass').value;
+        try {
+          const res = await apiCall(path, 'POST', { username: u, password: p });
+          setToken(res.token);
+          currentUser = res.user;
+          renderBadge();
+          renderModal();
+        } catch (e) {
+          renderModal(e.message);
+        }
+      };
+      document.getElementById('m-login').onclick = () => authAction('/api/login');
+      document.getElementById('m-reg').onclick = () => authAction('/api/register');
+      return;
+    }
+
+    const tracks = Array.isArray(currentUser.savedTracks) ? currentUser.savedTracks : [];
+    const listHtml = tracks.length === 0
+      ? `<div style="color:#94a3b8;font-size:12px;margin:8px 0;">Saqlangan qo'shiqlar yo'q.</div>`
+      : tracks.map((t, i) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:#1e293b;padding:7px 8px;border-radius:8px;margin-bottom:6px;">
+            <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              <div style="font-weight:600;font-size:12px;">${escapeHtml(t.title)}</div>
+              <div style="font-size:11px;color:#94a3b8;">${escapeHtml(t.artist || '')}</div>
+            </div>
+            <div style="display:flex;gap:4px;flex-shrink:0;">
+              <button data-play="${i}" style="padding:4px 7px;border:none;border-radius:6px;background:#16a34a;color:#fff;cursor:pointer;font-size:11px;">Eshitish</button>
+              ${t.url ? `<a href="${escapeHtml(t.url)}" download style="padding:4px 7px;border-radius:6px;background:#0284c7;color:#fff;text-decoration:none;font-size:11px;">Yuklash</a>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+    modal.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div><strong>@${escapeHtml(currentUser.username)}</strong> <span style="font-size:11px;color:#4ade80;">(saqlanadi)</span></div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="m-logout" style="padding:4px 8px;border:none;border-radius:6px;background:#dc2626;color:#fff;cursor:pointer;font-size:11px;">Log out</button>
+          <button id="m-close" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:15px;">✕</button>
+        </div>
+      </div>
+      <input id="trk-title" type="text" placeholder="Qo'shiq nomi" style="width:100%;box-sizing:border-box;padding:7px;margin-bottom:6px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:12px;" />
+      <input id="trk-artist" type="text" placeholder="Ijrochi" style="width:100%;box-sizing:border-box;padding:7px;margin-bottom:6px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:12px;" />
+      <input id="trk-url" type="text" placeholder="Audio havola (.mp3 / .wav)" style="width:100%;box-sizing:border-box;padding:7px;margin-bottom:8px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:12px;" />
+      <button id="trk-save" style="width:100%;padding:7px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;margin-bottom:8px;">Qo'shiqni saqlash</button>
+      <audio id="m-audio" controls style="width:100%;height:32px;margin-bottom:8px;"></audio>
+      <div style="max-height:150px;overflow-y:auto;">${listHtml}</div>
+    `;
+
+    document.getElementById('m-close').onclick = () => { modalOpen = false; modal.style.display = 'none'; };
+    document.getElementById('m-logout').onclick = async () => {
+      try { await apiCall('/api/logout', 'POST'); } catch (_) {}
+      setToken('');
+      currentUser = null;
+      renderBadge();
+      renderModal();
     };
-  }
-
-  window.saveToCppBackend = async function saveToCppBackend() {
-    try {
-      const res = await fetch(`${CPP_API_URL}/api/state`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPlayerPayload())
-      });
-      if (!res.ok) return { ok: false, status: res.status };
-      return await res.json();
-    } catch (_) {
-      return { ok: false, offline: true };
-    }
-  };
-
-  window.loadFromCppBackend = async function loadFromCppBackend() {
-    try {
-      const res = await fetch(`${CPP_API_URL}/api/state`);
-      if (!res.ok) return false;
-      const data = await res.json();
-      if (!data || !data.ok || !data.state) return false;
-
-      const s = data.state;
-      if (Array.isArray(s.favorites)) safeSet('favorites', s.favorites);
-      if (Array.isArray(s.recentlyPlayed)) safeSet('recentlyPlayed', s.recentlyPlayed);
-      if (Array.isArray(s.customPlaylists)) safeSet('customPlaylists', s.customPlaylists);
-      if (s.lyricsMap && typeof s.lyricsMap === 'object') safeSet('lyricsMap', s.lyricsMap);
-      if (Array.isArray(s.savedTracksMeta)) safeSet('savedTracksMeta', s.savedTracksMeta);
-      if (typeof s.bgIndex === 'number') safeSet('bgIndex', s.bgIndex);
-      if (typeof s.snowMode === 'string') safeSet('snowMode', s.snowMode);
-      if (typeof s.speedIndex === 'number') safeSet('speedIndex', s.speedIndex);
-
-      if (typeof window.renderPlaylist === 'function') {
-        window.renderPlaylist();
-      }
-      return true;
-    } catch (_) {
-      return false;
-    }
-  };
-
-  // Agar sahifada saveMeta() mavjud bo'lsa, chaqirilganda C++ backendga ham yuboradi
-  if (typeof window.saveMeta === 'function' && !window.saveMeta.__cppHooked) {
-    const originalSaveMeta = window.saveMeta;
-    const hookedSaveMeta = function (...args) {
-      const result = originalSaveMeta.apply(this, args);
-      window.saveToCppBackend();
-      return result;
+    document.getElementById('trk-save').onclick = async () => {
+      const title = document.getElementById('trk-title').value.trim();
+      const artist = document.getElementById('trk-artist').value.trim();
+      const url = document.getElementById('trk-url').value.trim();
+      if (!title) return;
+      currentUser.savedTracks = currentUser.savedTracks || [];
+      currentUser.savedTracks.push({ title, artist, url });
+      await saveAccountTracks();
+      renderModal();
     };
-    hookedSaveMeta.__cppHooked = true;
-    window.saveMeta = hookedSaveMeta;
+    modal.querySelectorAll('[data-play]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.getAttribute('data-play'));
+        const item = currentUser.savedTracks[idx];
+        const audioEl = document.getElementById('m-audio');
+        if (item && item.url && audioEl) {
+          audioEl.src = item.url;
+          audioEl.play().catch(() => {});
+        }
+      };
+    });
   }
 
-  // Sahifa yuklanganda backenddagi ma'lumotlarni tortib olishga harakat qiladi
-  window.addEventListener('DOMContentLoaded', () => {
-    window.loadFromCppBackend();
-  });
+  (async function init() {
+    renderBadge();
+    if (!currentToken) return;
+    try {
+      const me = await apiCall('/api/me', 'GET');
+      currentUser = me.user;
+      renderBadge();
+    } catch (_) {
+      setToken('');
+      currentUser = null;
+      renderBadge();
+    }
+  })();
 })();
 </script>
 </body>
