@@ -2349,7 +2349,205 @@
     color: #f8fafc;
     border: 1px solid rgba(148, 163, 184, 0.25);
     border-radius: 999px;
-    padding: 7px;
-    </script>
+    padding: 7px 14px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  `;
+  badge.innerHTML = `
+    <span id="cloudBadgeText">Mehmon (saqlanmaydi)</span>
+    <button id="cloudOpenBtn" type="button" style="background:#2563eb; color:#fff; border:none; border-radius:999px; padding:4px 10px; font-size:12px; cursor:pointer;">Kirish / Akkaunt</button>
+  `;
+  document.body.appendChild(badge);
+
+  let mode = "register";
+  const authForm = document.getElementById("cloudAuthForm");
+  const userSection = document.getElementById("cloudUserSection");
+  const errorBox = document.getElementById("cloudErrorBox");
+  const loginInput = document.getElementById("cloudLoginInput");
+  const passInput = document.getElementById("cloudPasswordInput");
+  const passConfirmInput = document.getElementById("cloudPasswordConfirmInput");
+  const submitBtn = document.getElementById("cloudSubmitBtn");
+  const tabLoginBtn = document.getElementById("tabLoginBtn");
+  const tabRegisterBtn = document.getElementById("tabRegisterBtn");
+  const saveStatus = document.getElementById("cloudSaveStatus");
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.style.display = "block";
+  }
+
+  function clearError() {
+    errorBox.textContent = "";
+    errorBox.style.display = "none";
+  }
+
+  function setMode(newMode) {
+    mode = newMode;
+    clearError();
+    if (mode === "register") {
+      tabRegisterBtn.style.background = "#2563eb";
+      tabRegisterBtn.style.borderColor = "#2563eb";
+      tabLoginBtn.style.background = "#1e293b";
+      tabLoginBtn.style.borderColor = "#334155";
+      passConfirmInput.style.display = "block";
+      submitBtn.textContent = "Parolni tasdiqlab akkaunt ochish";
+    } else {
+      tabLoginBtn.style.background = "#2563eb";
+      tabLoginBtn.style.borderColor = "#2563eb";
+      tabRegisterBtn.style.background = "#1e293b";
+      tabRegisterBtn.style.borderColor = "#334155";
+      passConfirmInput.style.display = "none";
+      submitBtn.textContent = "Kirish";
+    }
+  }
+
+  document.getElementById("cloudOpenBtn").addEventListener("click", () => {
+    panel.style.display = panel.style.display === "none" ? "block" : "none";
+  });
+  document.getElementById("cloudCloseBtn").addEventListener("click", () => {
+    panel.style.display = "none";
+  });
+  tabLoginBtn.addEventListener("click", () => setMode("login"));
+  tabRegisterBtn.addEventListener("click", () => setMode("register"));
+
+  submitBtn.addEventListener("click", async () => {
+    clearError();
+    const email = toAuthEmail(loginInput.value);
+    const pass = passInput.value;
+    const pass2 = passConfirmInput.value;
+
+    if (!email) {
+      showError("Iltimos, login yoki email kiriting.");
+      return;
+    }
+    if (!pass) {
+      showError("Iltimos, parol kiriting (kamida 6 ta belgi).");
+      return;
+    }
+    if (pass.length < 6) {
+      showError(`Parol kamida 6 ta belgidan iborat bo‘lishi kerak (siz ${pass.length} ta belgi kiritdingiz).`);
+      return;
+    }
+
+    submitBtn.disabled = true;
+    const oldText = submitBtn.textContent;
+    submitBtn.textContent = "Kuting...";
+
+    try {
+      if (mode === "register") {
+        if (pass !== pass2) {
+          showError("Parollar bir xil emas! Ikkala maydonga ham bir xil parol kiriting.");
+          return;
+        }
+        await createUserWithEmailAndPassword(auth, email, pass);
+      } else {
+        await signInWithEmailAndPassword(auth, email, pass);
+      }
+      passInput.value = "";
+      passConfirmInput.value = "";
+    } catch (err) {
+      showError(translateAuthError(err, pass));
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = oldText;
+    }
+  });
+
+  document.getElementById("cloudGoogleBtn").addEventListener("click", async () => {
+    clearError();
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      showError(translateAuthError(err));
+    }
+  });
+
+  document.getElementById("cloudLogoutBtn").addEventListener("click", async () => {
+    await signOut(auth);
+  });
+
+  async function loadUserSongs(uid) {
+    const listEl = document.getElementById("cloudSongsList");
+    listEl.innerHTML = "Yuklanmoqda...";
+    try {
+      const q = query(collection(db, "users", uid, "songs"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      if (snap.empty) {
+        listEl.innerHTML = "Hali qo‘shiq saqlanmagan.";
+        return;
+      }
+      listEl.innerHTML = "";
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const item = document.createElement("div");
+        item.style.cssText = "padding:5px 0; border-bottom:1px solid rgba(148,163,184,0.12);";
+        item.innerHTML = `<strong>${d.title || "Nomsiz"}</strong> — <span>${d.artist || "Noma’lum"}</span>`;
+        listEl.appendChild(item);
+      });
+    } catch (err) {
+      listEl.innerHTML = "Bazani o‘qishda xatolik: " + (err?.message || "");
+    }
+  }
+
+  document.getElementById("cloudSaveSongBtn").addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const title = document.getElementById("cloudSongTitle").value.trim();
+    const artist = document.getElementById("cloudSongArtist").value.trim();
+    const url = document.getElementById("cloudSongUrl").value.trim();
+
+    if (!title) {
+      saveStatus.style.display = "block";
+      saveStatus.style.background = "rgba(239,68,68,0.16)";
+      saveStatus.style.color = "#fecaca";
+      saveStatus.textContent = "Qo‘shiq nomini kiriting.";
+      return;
+    }
+
+    try {
+      await addDoc(collection(db, "users", user.uid, "songs"), {
+        title,
+        artist,
+        url,
+        createdAt: serverTimestamp()
+      });
+      document.getElementById("cloudSongTitle").value = "";
+      document.getElementById("cloudSongArtist").value = "";
+      document.getElementById("cloudSongUrl").value = "";
+      saveStatus.style.display = "block";
+      saveStatus.style.background = "rgba(22,163,74,0.18)";
+      saveStatus.style.color = "#bbf7d0";
+      saveStatus.textContent = "Qo‘shiq akkauntga saqlandi!";
+      await loadUserSongs(user.uid);
+    } catch (err) {
+      saveStatus.style.display = "block";
+      saveStatus.style.background = "rgba(239,68,68,0.16)";
+      saveStatus.style.color = "#fecaca";
+      saveStatus.textContent = "Saqlashda xato: " + (err?.message || "");
+    }
+  });
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      document.getElementById("cloudBadgeText").textContent = user.email || "Akkaunt";
+      document.getElementById("cloudOpenBtn").textContent = "Bazani ochish";
+      authForm.style.display = "none";
+      userSection.style.display = "block";
+      document.getElementById("cloudUserEmail").textContent = user.email || "Foydalanuvchi";
+      await loadUserSongs(user.uid);
+    } else {
+      document.getElementById("cloudBadgeText").textContent = "Mehmon (saqlanmaydi)";
+      document.getElementById("cloudOpenBtn").textContent = "Kirish / Akkaunt";
+      authForm.style.display = "block";
+      userSection.style.display = "none";
+      setMode("register");
+    }
+  });
+</script>
 </body>
 </html>
