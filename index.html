@@ -1125,10 +1125,10 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    const BG_IMAGES = [
-      { label: "Fon 1", url: buildSceneSvg(1) },
-      { label: "Fon 2", url: buildSceneSvg(2) }
-    ];
+   const BG_IMAGES = [
+  { label: "Fon 1", url: "./bg1.jpg", fallback: buildSceneSvg(1) },
+  { label: "Fon 2", url: "./bg2.jpg", fallback: buildSceneSvg(2) }
+];
 
     function makeWinterCoverSvg(title, artist, accentA, accentB) {
       const svg = `
@@ -1213,10 +1213,18 @@
     let pipWindowRef = null;
 
     function applyBackground() {
-      const item = BG_IMAGES[bgIndex] || BG_IMAGES[0];
-      document.getElementById("winterPhotoBg").style.backgroundImage = `url("${item.url}")`;
-      document.getElementById("bgSwitchBtn").textContent = `🖼 ${item.label} (${bgIndex + 1}/${BG_IMAGES.length})`;
-    }
+  const item = BG_IMAGES[bgIndex] || BG_IMAGES[0];
+  const bgEl = document.getElementById("winterPhotoBg");
+  const testImg = new Image();
+  testImg.onload = () => {
+    bgEl.style.backgroundImage = `url("${item.url}")`;
+  };
+  testImg.onerror = () => {
+    bgEl.style.backgroundImage = `url("${item.fallback}")`;
+  };
+  testImg.src = item.url;
+  document.getElementById("bgSwitchBtn").textContent = `🖼 ${item.label} (${bgIndex + 1}/${BG_IMAGES.length})`;
+}
 
     document.getElementById("bgSwitchBtn").addEventListener("click", () => {
       bgIndex = (bgIndex + 1) % BG_IMAGES.length;
