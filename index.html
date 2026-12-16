@@ -2204,7 +2204,7 @@
     if (initialDockPos) applyDockPosition(initialDockPos.left, initialDockPos.top);
   </script>
 
- <script type="module">
+<script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
   import {
     getAuth,
@@ -2214,7 +2214,7 @@
     signOut
   } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
   import {
-    getFirestore,
+    initializeFirestore,
     doc,
     setDoc,
     getDoc,
@@ -2232,7 +2232,11 @@
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
-  const db = getFirestore(app);
+  // Tarmoq/brauzer bloklamasligi uchun Long Polling majburiy yoqildi
+  const db = initializeFirestore(app, {
+    experimentalForceLongPolling: true,
+    useFetchStreams: false
+  });
 
   function toAuthEmail(loginOrEmail) {
     const val = (loginOrEmail || "").trim().toLowerCase();
@@ -2264,7 +2268,6 @@
     }
   }
 
-  // Pleyerning localStorage dagi barcha ma'lumotlarini yig'ish
   function collectPlayerStorage() {
     const data = {};
     for (let i = 0; i < localStorage.length; i++) {
@@ -2275,7 +2278,6 @@
     return data;
   }
 
-  // Bulutdan kelgan ma'lumotlarni localStorage ga yozish
   function applyPlayerStorage(cloudData) {
     if (!cloudData || typeof cloudData !== "object") return false;
     const keys = Object.keys(cloudData);
@@ -2301,6 +2303,10 @@
   async function syncToCloud(uid) {
     if (!uid || isApplyingRemote) return;
     const statusEl = document.getElementById("cloudSyncStatus");
+    if (statusEl) {
+      statusEl.textContent = "Saqlanmoqda...";
+      statusEl.style.color = "#93c5fd";
+    }
     try {
       const payload = collectPlayerStorage();
       await setDoc(doc(db, "userPlayers", uid), {
@@ -2320,28 +2326,41 @@
     }
   }
 
-  async function loadFromCloud(uid, forceReload = false) {
+  async function loadFromCloud(uid, manualClick = false) {
     const statusEl = document.getElementById("cloudSyncStatus");
+    if (statusEl && manualClick) {
+      statusEl.textContent = "Bulutdan qidirilmoqda...";
+      statusEl.style.color = "#93c5fd";
+    }
     try {
       const snap = await getDoc(doc(db, "userPlayers", uid));
       if (!snap.exists()) {
-        // Yangi akkaunt ochildi: joriy pleylistdagi barcha qo'shiqlarni darhol saqlaymiz
+        if (manualClick) {
+          if (statusEl) {
+            statusEl.textContent = "Bulutda hali saqlangan qo‘shiq yo‘q. Avval «Saqlash»ni bosing.";
+            statusEl.style.color = "#fde047";
+          }
+          return;
+        }
         await syncToCloud(uid);
         return;
       }
-      const remoteStorage = snap.data()?.storageData || {};
-      const localJson = JSON.stringify(collectPlayerStorage());
-      const remoteJson = JSON.stringify(remoteStorage);
 
-      if (localJson !== remoteJson && Object.keys(remoteStorage).length > 0) {
-        isApplyingRemote = true;
-        applyPlayerStorage(remoteStorage);
-        sessionStorage.setItem("aetheris_cloud_loaded_" + uid, "1");
-        location.reload();
+      const remoteStorage = snap.data()?.storageData || {};
+      if (Object.keys(remoteStorage).length === 0) {
+        if (statusEl) {
+          statusEl.textContent = "Bulutdagi ma'lumot bo‘sh ekan.";
+          statusEl.style.color = "#fde047";
+        }
         return;
       }
 
-      if (forceReload) {
+      const localJson = JSON.stringify(collectPlayerStorage());
+      const remoteJson = JSON.stringify(remoteStorage);
+
+      if (manualClick || localJson !== remoteJson) {
+        isApplyingRemote = true;
+        applyPlayerStorage(remoteStorage);
         location.reload();
         return;
       }
@@ -2358,7 +2377,6 @@
     }
   }
 
-  // Pleyer localStorage o'zgartirganda avtomatik bulutga saqlash
   const origSetItem = localStorage.setItem.bind(localStorage);
   let saveTimer = null;
   localStorage.setItem = function (key, value) {
@@ -2369,7 +2387,6 @@
     }
   };
 
-  // UI yaratish
   const panel = document.createElement("div");
   panel.id = "cloudAccountPanel";
   panel.style.cssText = `
@@ -2417,7 +2434,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
         <div>
           <div id="cloudUserEmail" style="font-weight:600; color:#f8fafc; word-break:break-all;"></div>
-          <div id="cloudSyncStatus" style="font-size:11px; color:#86efac; margin-top:2px;">Barcha qo‘shiqlar saqlanmoqda</div>
+          <div id="cloudSyncStatus" style="font-size:11px; color:#86efac; margin-top:2px;">Ulanmoqda...</div>
         </div>
         <button id="cloudLogoutBtn" type="button" style="padding:6px 10px; border-radius:8px; border:1px solid #ef4444; background:rgba(239,68,68,0.15); color:#fca5a5; cursor:pointer;">Chiqish</button>
       </div>
