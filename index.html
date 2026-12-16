@@ -3,2601 +3,2039 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aetheris Audio — Premium Winter Edition</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <title>Aetheris Winter — Cinematic Audio Player</title>
   <style>
     :root {
-      --bg-midnight: #060b16;
-      --glass-bg: rgba(12, 21, 38, 0.72);
-      --glass-card: rgba(18, 30, 54, 0.6);
-      --glass-hover: rgba(34, 56, 94, 0.58);
-      --border-ice: rgba(165, 210, 255, 0.16);
-      --border-bright: rgba(186, 230, 253, 0.34);
-      --text-primary: #f1f6fc;
-      --text-secondary: #9bb0cc;
-      --text-muted: #647a99;
-      --accent-ice: #7dd3fc;
-      --accent-gold: #f5c97b;
-      --ambient-color: rgba(56, 189, 248, 0.25);
-      --ambient-scale: 1;
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --radius-sm: 8px;
+      --bg-deep: #060b16;
+      --glass-bg: rgba(11, 20, 38, 0.56);
+      --glass-elevated: rgba(18, 32, 58, 0.68);
+      --glass-border: rgba(186, 230, 253, 0.16);
+      --glass-border-strong: rgba(125, 211, 252, 0.36);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --ice-cyan: #7dd3fc;
+      --ice-blue: #38bdf8;
+      --violet-glow: #a855f7;
+      --warm-amber: #fbbf24;
+      --success: #4ade80;
+      --danger: #f87171;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-midnight);
-      color: var(--text-primary);
-      height: 100vh;
+    html, body {
+      width: 100%;
+      height: 100%;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
       user-select: none;
     }
 
-    .bg-scene {
+    /* 1. CINEMATIC WINTER BACKGROUND */
+    .winter-stage {
       position: fixed;
       inset: 0;
-      z-index: -1;
+      z-index: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 78% 18%, rgba(168, 85, 247, 0.14), transparent 40%),
+        radial-gradient(circle at 22% 24%, rgba(56, 189, 248, 0.16), transparent 45%),
+        linear-gradient(180deg, #050a14 0%, #091529 48%, #0c1b30 100%);
+    }
+
+    .winter-sky-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 65% 35% at 50% 10%, rgba(125, 211, 252, 0.12), transparent 70%),
+        radial-gradient(circle at 85% 68%, rgba(251, 191, 36, 0.08), transparent 28%);
       pointer-events: none;
     }
 
-    .bg-image {
+    .forest-layer {
       position: absolute;
-      inset: -16px;
-      background-image: url('./4641.jpg'), url('https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=2070&q=85');
-      background-size: cover;
-      background-position: center 35%;
-      filter: brightness(0.45) contrast(1.06) saturate(0.95);
-      transition: background-image 0.5s ease;
+      left: -4%;
+      right: -4%;
+      bottom: 0;
+      pointer-events: none;
     }
 
-    .bg-ambient {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 28% 25%, var(--ambient-color), transparent 60%),
-                  radial-gradient(circle at 80% 75%, rgba(245, 201, 123, 0.09), transparent 52%);
-      transform: scale(var(--ambient-scale));
-      transition: background 1s ease, transform 0.25s ease;
+    .forest-far {
+      height: 44%;
+      opacity: 0.45;
+      filter: blur(1.2px);
     }
 
-    .bg-vignette {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(6, 11, 22, 0.45) 0%, rgba(6, 11, 22, 0.85) 100%);
+    .forest-mid {
+      height: 36%;
+      opacity: 0.72;
     }
 
-    #snowCanvas {
+    .forest-near {
+      height: 28%;
+      opacity: 0.95;
+    }
+
+    .snow-canvas {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
+      pointer-events: none;
     }
 
+    .winter-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(4, 9, 18, 0.72) 0%, rgba(4, 9, 18, 0.36) 50%, rgba(4, 9, 18, 0.72) 100%),
+        linear-gradient(180deg, rgba(4, 9, 18, 0.45) 0%, rgba(4, 9, 18, 0.18) 45%, rgba(4, 9, 18, 0.78) 100%);
+      pointer-events: none;
+    }
+
+    /* MAIN DESKTOP SHELL (1920x1080 OPTIMIZED) */
     .app-shell {
-      flex: 1;
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
       display: grid;
-      grid-template-columns: 268px 1fr auto;
-      gap: 14px;
-      padding: 14px 14px 0 14px;
-      overflow: hidden;
+      grid-template-rows: 64px 1fr 96px;
+      gap: 16px;
+      padding: 16px 24px;
+      max-width: 1920px;
+      margin: 0 auto;
     }
 
-    .sidebar, .main-workspace, .right-drawer {
+    .glass {
       background: var(--glass-bg);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--border-ice);
-      border-radius: var(--radius-lg);
-      overflow-y: auto;
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
-    .sidebar {
-      padding: 20px 16px;
+    /* TOP BAR */
+    .topbar {
       display: flex;
-      flex-direction: column;
-      gap: 18px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      border-radius: 16px;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border-ice);
     }
 
-    .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, rgba(125, 211, 252, 0.2), rgba(245, 201, 123, 0.15));
-      border: 1px solid var(--border-bright);
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
       display: grid;
       place-items: center;
-      color: var(--accent-ice);
+      background: linear-gradient(135deg, rgba(125, 211, 252, 0.25), rgba(168, 85, 247, 0.25));
+      border: 1px solid rgba(186, 230, 253, 0.35);
+      color: var(--ice-cyan);
       font-weight: 700;
+      font-size: 16px;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
     }
 
-    .brand-text h1 { font-size: 15px; font-weight: 700; letter-spacing: 1.6px; }
-    .brand-text span { font-size: 10px; letter-spacing: 1.4px; color: var(--accent-gold); font-weight: 600; }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
 
-    .nav-label {
+    .brand-sub {
       font-size: 11px;
-      font-weight: 600;
+      color: var(--ice-cyan);
       letter-spacing: 1.2px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      padding: 0 8px;
-    }
-
-    .nav-header-row { display: flex; justify-content: space-between; align-items: center; }
-
-    .icon-mini-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-ice);
-      color: var(--text-primary);
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .icon-mini-btn:hover { background: var(--accent-ice); color: #060b16; }
-
-    .playlist-nav-item {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .playlist-nav-item .nav-btn { flex: 1; min-width: 0; }
-
-    .pl-mini-act {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 4px 5px;
-      border-radius: 5px;
-      font-size: 11.5px;
-    }
-
-    .pl-mini-act:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); }
-
-    .nav-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 11px;
-      border-radius: var(--radius-sm);
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-secondary);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: 0.2s;
-      text-align: left;
-    }
-
-    .nav-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--text-primary); }
-    .nav-btn.active {
-      background: linear-gradient(90deg, rgba(125, 211, 252, 0.16), rgba(125, 211, 252, 0.04));
-      border-color: rgba(125, 211, 252, 0.25);
-      color: var(--text-primary);
-    }
-
-    .nav-btn .badge {
-      margin-left: auto;
-      font-size: 11px;
-      font-family: 'JetBrains Mono', monospace;
-      background: rgba(255, 255, 255, 0.07);
-      padding: 2px 7px;
-      border-radius: 99px;
-      color: var(--text-secondary);
-    }
-
-    .custom-playlists { display: flex; flex-direction: column; gap: 4px; max-height: 155px; overflow-y: auto; }
-
-    .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-
-    .upload-card {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 11px 12px;
-      border-radius: var(--radius-md);
-      background: linear-gradient(135deg, rgba(125, 211, 252, 0.14), rgba(167, 139, 250, 0.08));
-      border: 1px dashed rgba(125, 211, 252, 0.4);
-      cursor: pointer;
-    }
-
-    .upload-card:hover { border-color: var(--accent-ice); }
-
-    .upload-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: rgba(125, 211, 252, 0.2);
-      display: grid;
-      place-items: center;
-      color: var(--accent-ice);
-      font-weight: bold;
-    }
-
-    .upload-card strong { display: block; font-size: 13px; }
-    .upload-card small { font-size: 11px; color: var(--text-secondary); }
-
-    .footer-row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-
-    .url-add-btn {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: var(--radius-sm);
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border-ice);
-      color: var(--text-secondary);
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .url-add-btn:hover { color: var(--text-primary); border-color: var(--border-bright); }
-
-    .main-workspace {
-      padding: 18px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-    .search-group {
-      flex: 1;
-      min-width: 260px;
-      max-width: 540px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      text-transform: uppercase;
     }
 
     .search-box {
-      flex: 1;
-      min-width: 195px;
+      width: 380px;
       display: flex;
       align-items: center;
-      background: rgba(6, 11, 22, 0.55);
-      border: 1px solid var(--border-ice);
-      border-radius: 99px;
-      padding: 6px 8px 6px 14px;
+      gap: 10px;
+      background: rgba(6, 13, 26, 0.55);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 8px 14px;
     }
 
-    .search-box:focus-within { border-color: var(--accent-ice); }
-
-    .search-icon { color: var(--text-muted); margin-right: 8px; font-size: 15px; }
-
     .search-box input {
-      flex: 1;
+      width: 100%;
       background: transparent;
       border: none;
       outline: none;
-      color: var(--text-primary);
+      color: var(--text-main);
       font-size: 13px;
     }
 
-    .online-search-btn {
-      background: rgba(125, 211, 252, 0.18);
-      color: var(--accent-ice);
-      border: 1px solid rgba(125, 211, 252, 0.3);
-      border-radius: 99px;
-      padding: 4px 12px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
+    .search-box input::placeholder {
+      color: var(--text-muted);
     }
 
-    .online-search-btn:hover { background: var(--accent-ice); color: #060b16; }
-
-    .topbar-controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-
-    .pill-btn, .icon-btn {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border-ice);
-      color: var(--text-secondary);
-      padding: 6px 11px;
-      border-radius: 99px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-
-    .icon-btn { padding: 6px 10px; }
-    .pill-btn:hover, .icon-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--text-primary); }
-    .pill-btn.active {
-      background: rgba(125, 211, 252, 0.16);
-      border-color: rgba(125, 211, 252, 0.35);
-      color: var(--accent-ice);
-    }
-
-    .timer-wrapper { position: relative; }
-
-    .dropdown-menu {
-      position: absolute;
-      top: calc(100% + 6px);
-      right: 0;
-      background: #0d172a;
-      border: 1px solid var(--border-bright);
-      border-radius: var(--radius-md);
-      padding: 6px;
-      display: none;
-      flex-direction: column;
-      min-width: 130px;
-      z-index: 30;
-    }
-
-    .dropdown-menu.open { display: flex; }
-
-    .dropdown-menu button {
-      background: transparent;
-      border: none;
-      color: var(--text-secondary);
-      padding: 7px 10px;
-      text-align: left;
-      font-size: 12.5px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .dropdown-menu button:hover { background: rgba(125, 211, 252, 0.15); color: var(--text-primary); }
-
-    .online-results-panel {
-      background: var(--glass-card);
-      border: 1px solid var(--border-bright);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
-    }
-
-    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
-    .panel-head h3 { font-size: 12.5px; color: var(--accent-ice); }
-    .close-panel-btn { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; }
-
-    .online-results-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    .top-actions {
+      display: flex;
+      align-items: center;
       gap: 10px;
-      max-height: 220px;
-      overflow-y: auto;
     }
 
-    .online-item {
+    .pill-btn {
+      background: rgba(15, 28, 52, 0.65);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--glass-border-strong);
+      background: rgba(56, 189, 248, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(168, 85, 247, 0.28));
+      border-color: var(--ice-cyan);
+      color: #ffffff;
+    }
+
+    /* WORKSPACE GRID (3 COLUMNS ON DESKTOP) */
+    .workspace {
+      display: grid;
+      grid-template-columns: 310px 1fr 440px;
+      gap: 18px;
+      min-height: 0;
+    }
+
+    /* LEFT SIDEBAR: LIBRARY & PLAYLISTS */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px;
+      min-height: 0;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .nav-item:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(186, 230, 253, 0.12);
+    }
+
+    .nav-item.active {
+      color: #ffffff;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.14));
+      border-color: rgba(125, 211, 252, 0.35);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.12);
+    }
+
+    .playlist-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .mini-add-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid var(--glass-border);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--ice-cyan);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .playlist-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .sidebar-tools {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--glass-border);
+    }
+
+    .tool-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(8, 17, 34, 0.62);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--ice-cyan);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    /* CENTER STAGE: NOW PLAYING + 2. LIVE AUDIO VISUALIZER */
+    .center-stage {
+      display: flex;
+      flex-direction: column;
+      padding: 22px 26px;
+      min-height: 0;
+      position: relative;
+    }
+
+    .center-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+
+    .now-art-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .cover-frame {
+      width: 104px;
+      height: 104px;
+      border-radius: 18px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid rgba(186, 230, 253, 0.35);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 28px rgba(56, 189, 248, 0.22);
+      position: relative;
+    }
+
+    .cover-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .track-meta h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 440px;
+    }
+
+    .track-meta p {
+      font-size: 14px;
+      color: var(--ice-cyan);
+      margin-top: 4px;
+    }
+
+    .track-badges {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: rgba(6, 11, 22, 0.55);
-      border: 1px solid var(--border-ice);
-      padding: 8px;
-      border-radius: var(--radius-sm);
+      margin-top: 10px;
     }
 
-    .online-item img { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; }
-    .online-item-info { flex: 1; min-width: 0; }
-    .online-item-info strong { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .online-item-info span { font-size: 11px; color: var(--text-secondary); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(125, 211, 252, 0.12);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      color: #e0f2fe;
+    }
 
-    .online-item button {
-      background: var(--accent-ice);
-      color: #060b16;
+    .badge.violet {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(192, 132, 252, 0.35);
+      color: #f3e8ff;
+    }
+
+    .visualizer-switcher {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .mode-group {
+      display: flex;
+      background: rgba(5, 11, 22, 0.65);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
       border: none;
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .stage-section { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
-
-    .now-playing-card, .visualizer-card {
-      background: var(--glass-card);
-      border: 1px solid var(--border-ice);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-    }
-
-    .now-playing-card { display: flex; align-items: center; gap: 20px; }
-
-    .album-art-wrap {
-      position: relative;
-      width: 124px;
-      height: 124px;
-      border-radius: 14px;
-      overflow: hidden;
-      flex-shrink: 0;
-      border: 1px solid var(--border-bright);
-    }
-
-    .album-art-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
-    .album-art-wrap.playing img { transform: scale(1.05); }
-
-    .track-meta { min-width: 0; flex: 1; }
-
-    .status-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 1px;
-      color: var(--accent-gold);
-      margin-bottom: 8px;
-    }
-
-    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
-    .pulse-dot.active { background: var(--accent-gold); box-shadow: 0 0 10px var(--accent-gold); }
-
-    .track-meta h2 { font-size: 21px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
-    .track-meta p { font-size: 13.5px; color: var(--text-secondary); margin-bottom: 12px; }
-
-    .track-quick-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    .action-chip {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-ice);
-      color: var(--text-primary);
-      text-decoration: none;
-      padding: 6px 12px;
-      border-radius: 99px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .action-chip:hover { border-color: var(--accent-ice); background: rgba(125, 211, 252, 0.14); }
-    .action-chip.favorited { color: #fb7185; border-color: rgba(251, 113, 133, 0.4); }
-
-    .visualizer-card { display: flex; flex-direction: column; justify-content: space-between; }
-    .viz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .viz-header span { font-size: 11px; font-weight: 600; letter-spacing: 1.1px; color: var(--text-secondary); }
-    .viz-modes { display: flex; gap: 4px; }
-
-    .viz-mode-btn {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border-ice);
-      color: var(--text-secondary);
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .viz-mode-btn.active { background: rgba(125, 211, 252, 0.2); color: var(--accent-ice); border-color: var(--accent-ice); }
-    #visualizerCanvas { width: 100%; height: 106px; display: block; }
-
-    .playlist-section { flex: 1; display: flex; flex-direction: column; min-height: 190px; }
-    .playlist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .playlist-header h3 { font-size: 16px; font-weight: 600; }
-    .hint-text { font-size: 11.5px; color: var(--text-muted); }
-
-    .glass-select {
-      background: rgba(6, 11, 22, 0.65);
-      border: 1px solid var(--border-ice);
-      color: var(--text-primary);
-      padding: 6px 11px;
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      outline: none;
-    }
-
-    .playlist-table-head, .track-row {
-      display: grid;
-      grid-template-columns: 42px 2.2fr 1.4fr 75px 95px;
-      align-items: center;
-      padding: 8px 12px;
-      gap: 10px;
-    }
-
-    .playlist-table-head {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 1px;
+      background: transparent;
       color: var(--text-muted);
-      border-bottom: 1px solid var(--border-ice);
-    }
-
-    .playlist-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-top: 6px; }
-    .track-row { border-radius: var(--radius-sm); cursor: pointer; transition: 0.15s; border: 1px solid transparent; }
-    .track-row:hover { background: var(--glass-hover); }
-    .track-row.active { background: linear-gradient(90deg, rgba(125, 211, 252, 0.16), rgba(167, 139, 250, 0.06)); border-color: rgba(125, 211, 252, 0.3); }
-    .track-row.dragging { opacity: 0.45; border: 1px dashed var(--accent-ice); }
-
-    .track-num { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--text-secondary); }
-
-    .eq-bars-mini { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
-    .eq-bars-mini span { width: 3px; background: var(--accent-ice); border-radius: 2px; animation: eqBounce 0.8s infinite ease-in-out; }
-    .eq-bars-mini span:nth-child(2) { animation-delay: 0.2s; }
-    .eq-bars-mini span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes eqBounce { 0%, 100% { height: 4px; } 50% { height: 14px; } }
-
-    .track-main-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .track-main-cell img { width: 36px; height: 36px; border-radius: 7px; object-fit: cover; }
-    .track-main-cell strong { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .track-row.active .track-main-cell strong { color: var(--accent-ice); }
-    .track-artist-cell, .track-dur-cell { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .track-dur-cell { font-family: 'JetBrains Mono', monospace; }
-
-    .track-actions-cell { display: flex; gap: 6px; justify-content: flex-end; }
-    .row-icon-btn { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 14px; padding: 4px 6px; border-radius: 5px; }
-    .row-icon-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--text-primary); }
-    .row-icon-btn.fav-active { color: #fb7185; }
-
-    .right-drawer { width: 290px; padding: 18px; display: flex; flex-direction: column; gap: 18px; }
-    .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .drawer-head h4 { font-size: 14px; }
-    .close-drawer-btn, .mini-text-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-ice);
-      color: var(--text-secondary);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 11.5px;
+      font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
+      transition: all 0.2s ease;
     }
 
-    .eq-presets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 14px; }
-    .preset-btn {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border-ice);
-      color: var(--text-secondary);
-      padding: 6px;
-      border-radius: 6px;
-      font-size: 11.5px;
-      cursor: pointer;
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(168, 85, 247, 0.35));
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(125, 211, 252, 0.25);
     }
-    .preset-btn.active { background: rgba(125, 211, 252, 0.18); color: var(--accent-ice); border-color: var(--accent-ice); }
 
-    .eq-sliders { display: flex; flex-direction: column; gap: 12px; }
-    .eq-band { display: flex; flex-direction: column; gap: 4px; }
-    .eq-band label { font-size: 11px; color: var(--text-secondary); }
-    .eq-band span { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent-ice); align-self: flex-end; }
-
-    .lyrics-block { flex: 1; display: flex; flex-direction: column; }
-    .lyrics-content { font-size: 13px; line-height: 1.7; color: var(--text-secondary); white-space: pre-line; overflow-y: auto; flex: 1; }
-    .lyrics-editor {
+    .visualizer-box {
       flex: 1;
-      background: rgba(6, 11, 22, 0.6);
-      border: 1px solid var(--border-bright);
-      border-radius: var(--radius-sm);
-      color: var(--text-primary);
-      padding: 10px;
-      font-family: inherit;
-      font-size: 13px;
-      resize: none;
+      min-height: 0;
+      width: 100%;
+      border-radius: 18px;
+      background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.08), rgba(6, 12, 24, 0.62) 75%);
+      border: 1px solid rgba(186, 230, 253, 0.16);
+      position: relative;
+      overflow: hidden;
     }
 
-    .player-dock {
-      height: 86px;
-      margin: 12px 14px 14px 14px;
-      background: rgba(10, 17, 32, 0.84);
-      backdrop-filter: blur(24px);
-      border: 1px solid var(--border-bright);
-      border-radius: var(--radius-lg);
-      padding: 0 20px;
+    #visualizerCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 3. RIGHT PANEL: GLASSMORPHISM PLAYLIST */
+    .playlist-panel {
+      display: flex;
+      flex-direction: column;
+      padding: 18px 20px;
+      min-height: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--glass-border);
+      margin-bottom: 10px;
+    }
+
+    .panel-head h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .track-count {
+      font-size: 12px;
+      color: var(--ice-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .track-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .track-row {
       display: grid;
-      grid-template-columns: 240px 1fr auto;
+      grid-template-columns: 48px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: rgba(10, 20, 38, 0.44);
+      border: 1px solid rgba(186, 230, 253, 0.08);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .track-row:hover {
+      background: rgba(30, 58, 95, 0.52);
+      border-color: rgba(125, 211, 252, 0.34);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.14);
+      transform: translateX(2px);
+    }
+
+    .track-row.active {
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.24), rgba(168, 85, 247, 0.2));
+      border-color: rgba(192, 132, 252, 0.55);
+      box-shadow: 0 0 26px rgba(168, 85, 247, 0.2);
+    }
+
+    .row-art {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .row-info {
+      min-width: 0;
+    }
+
+    .row-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-artist {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid rgba(186, 230, 253, 0.14);
+      background: rgba(7, 14, 28, 0.55);
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      color: #fff;
+      border-color: var(--ice-cyan);
+    }
+
+    .icon-btn.fav.active {
+      color: #f472b6;
+      border-color: rgba(244, 114, 182, 0.5);
+      background: rgba(244, 114, 182, 0.15);
+    }
+
+    /* BOTTOM TRANSPORT BAR */
+    .transport-bar {
+      display: grid;
+      grid-template-columns: 320px 1fr 280px;
+      align-items: center;
+      gap: 20px;
+      padding: 0 24px;
+      border-radius: 20px;
+    }
+
+    .mini-track {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mini-track img {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid rgba(186, 230, 253, 0.25);
+    }
+
+    .mini-track-text {
+      min-width: 0;
+    }
+
+    .mini-track-text .t-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-track-text .t-artist {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .center-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .transport-buttons {
+      display: flex;
       align-items: center;
       gap: 16px;
-      cursor: grab;
-      z-index: 40;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
     }
-
-    .player-dock.dragging-dock {
-      cursor: grabbing;
-      border-color: var(--accent-ice);
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
-    }
-
-    .player-dock.floating-dock {
-      position: fixed;
-      margin: 0;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: min(820px, 95vw);
-    }
-
-    .dock-track-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .dock-track-info img { width: 50px; height: 50px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border-ice); }
-    .dock-text { min-width: 0; }
-    .dock-text strong { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dock-text span { font-size: 12px; color: var(--text-secondary); }
-
-    .dock-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .transport-buttons { display: flex; align-items: center; gap: 14px; }
 
     .ctrl-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-secondary);
-      font-size: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(15, 29, 54, 0.65);
+      color: var(--text-main);
+      font-size: 14px;
       cursor: pointer;
-      transition: 0.2s;
-      padding: 4px;
+      transition: all 0.2s ease;
     }
-    .ctrl-btn:hover { color: var(--text-primary); transform: scale(1.1); }
-    .ctrl-btn.active { color: var(--accent-ice); }
 
-    .speed-chip-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-ice);
-      color: var(--accent-gold);
-      padding: 4px 9px;
-      border-radius: 99px;
-      font-family: 'JetBrains Mono', monospace;
+    .ctrl-btn:hover {
+      border-color: var(--ice-cyan);
+      box-shadow: 0 0 16px rgba(125, 211, 252, 0.25);
+    }
+
+    .play-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid rgba(224, 242, 254, 0.65);
+      background: linear-gradient(135deg, #38bdf8, #a855f7);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+
+    .play-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 36px rgba(168, 85, 247, 0.55);
+    }
+
+    .scrubber-row {
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
       font-size: 11.5px;
-      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.24);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
       cursor: pointer;
     }
-    .speed-chip-btn:hover { border-color: var(--accent-gold); background: rgba(245, 201, 123, 0.14); }
 
-    .expand-pill-btn {
-      background: rgba(125, 211, 252, 0.16);
-      border: 1px solid rgba(125, 211, 252, 0.35);
-      color: var(--accent-ice);
-      padding: 5px 11px;
-      border-radius: 99px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: none;
-    }
-    .expand-pill-btn:hover { background: var(--accent-ice); color: #060b16; }
-
-    body.scenery-only .expand-pill-btn { display: inline-flex; align-items: center; gap: 4px; }
-    body.scenery-only #sceneryModeBtn { border-color: var(--accent-ice); color: var(--accent-ice); }
-
-    .play-pause-btn {
-      width: 42px;
-      height: 42px;
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
-      border: none;
-      background: linear-gradient(135deg, #e0f2fe, #7dd3fc);
-      color: #060b16;
-      font-size: 16px;
-      font-weight: bold;
+      background: var(--ice-cyan);
+      box-shadow: 0 0 12px rgba(125, 211, 252, 0.9);
       cursor: pointer;
-      display: grid;
-      place-items: center;
     }
 
-    .progress-row { width: 100%; max-width: 540px; display: flex; align-items: center; gap: 10px; }
-    .time-code { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-secondary); min-width: 38px; }
-
-    .progress-bar-wrap {
+    #seekBar {
       flex: 1;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 99px;
-      position: relative;
-      cursor: pointer;
     }
 
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent-ice), var(--accent-gold));
-      border-radius: 99px;
+    .right-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
     }
 
-    .progress-thumb {
-      position: absolute;
-      top: 50%;
-      left: 0%;
-      transform: translate(-50%, -50%);
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #fff;
-      opacity: 0;
-      transition: opacity 0.15s;
+    #volumeBar {
+      width: 100px;
     }
 
-    .progress-bar-wrap:hover .progress-thumb { opacity: 1; }
-
-    .dock-right { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
-    input[type="range"] { accent-color: var(--accent-ice); cursor: pointer; }
-    .dock-right input[type="range"] { width: 88px; }
-    .vol-percent { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--text-secondary); min-width: 34px; }
-
+    /* MODAL FOR ADDING URL TRACK */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(4, 8, 16, 0.78);
-      backdrop-filter: blur(8px);
-      display: grid;
-      place-items: center;
       z-index: 50;
+      background: rgba(3, 8, 16, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
     }
 
     .modal-card {
-      background: #0d172a;
-      border: 1px solid var(--border-bright);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      width: 90%;
-      max-width: 430px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      width: 400px;
+      padding: 22px;
+      border-radius: 20px;
+      background: rgba(12, 22, 42, 0.92);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
 
-    .modal-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .modal-card h3 {
+      font-size: 17px;
+      margin-bottom: 14px;
+    }
+
     .modal-card input {
-      background: rgba(6, 11, 22, 0.7);
-      border: 1px solid var(--border-ice);
-      border-radius: var(--radius-sm);
+      width: 100%;
       padding: 10px 12px;
-      color: var(--text-primary);
+      margin-bottom: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(5, 11, 22, 0.8);
+      color: var(--text-main);
       font-size: 13px;
       outline: none;
     }
 
-    .shortcut-list { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-    .shortcut-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(165, 210, 255, 0.1); }
-    .kbd-pill {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11.5px;
-      background: rgba(125, 211, 252, 0.15);
-      border: 1px solid rgba(125, 211, 252, 0.35);
-      color: var(--accent-ice);
-      padding: 2px 8px;
-      border-radius: 6px;
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 6px;
     }
 
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
-    .primary-btn {
-      background: var(--accent-ice);
-      color: #060b16;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 99px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
+    ::-webkit-scrollbar {
+      width: 6px;
     }
-
-    body.scenery-only .app-shell { display: none; }
-    .hidden { display: none !important; }
-
-    @media (max-width: 1100px) { .stage-section { grid-template-columns: 1fr; } }
-
-    @media (max-width: 860px) {
-      body { height: auto; overflow-y: auto; }
-      .app-shell { grid-template-columns: 1fr; overflow: visible; }
-      .player-dock { grid-template-columns: 1fr; height: auto; padding: 14px; gap: 12px; }
-      .dock-right { justify-content: center; flex-wrap: wrap; }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
     }
   </style>
 </head>
 <body>
-  <div class="bg-scene">
-    <div class="bg-image" id="bgImage"></div>
-    <div class="bg-ambient"></div>
-    <div class="bg-vignette"></div>
-    <canvas id="snowCanvas"></canvas>
+  <!-- 1. CINEMATIC WINTER BACKGROUND -->
+  <div class="winter-stage" aria-hidden="true">
+    <div class="winter-sky-glow"></div>
+
+    <!-- Far snowy pine ridge -->
+    <svg class="forest-layer forest-far" viewBox="0 0 1920 420" preserveAspectRatio="none">
+      <path fill="#0c1d36" d="M0,420 L0,230 L70,150 L140,225 L210,130 L290,220 L370,145 L450,235 L540,120 L630,230 L720,155 L810,235 L910,125 L1010,230 L1110,145 L1210,235 L1310,135 L1410,230 L1520,140 L1630,235 L1740,125 L1850,225 L1920,175 L1920,420 Z"/>
+    </svg>
+
+    <!-- Mid forest with warm distant village lights -->
+    <svg class="forest-layer forest-mid" viewBox="0 0 1920 360" preserveAspectRatio="none">
+      <path fill="#081426" d="M0,360 L0,190 L55,95 L110,185 L185,75 L260,185 L340,105 L420,195 L510,80 L600,190 L690,115 L780,195 L880,85 L980,190 L1080,105 L1180,195 L1280,90 L1380,190 L1490,95 L1600,195 L1710,85 L1820,190 L1920,120 L1920,360 Z"/>
+      <!-- Warm distant lights -->
+      <circle cx="245" cy="245" r="3" fill="#fbbf24" opacity="0.85"/>
+      <circle cx="258" cy="252" r="2.2" fill="#fde68a" opacity="0.75"/>
+      <circle cx="625" cy="258" r="2.8" fill="#fbbf24" opacity="0.8"/>
+      <circle cx="1145" cy="242" r="3.2" fill="#fbbf24" opacity="0.85"/>
+      <circle cx="1162" cy="250" r="2.2" fill="#fde68a" opacity="0.7"/>
+      <circle cx="1560" cy="254" r="3" fill="#fbbf24" opacity="0.8"/>
+    </svg>
+
+    <!-- Near snow-dusted pines -->
+    <svg class="forest-layer forest-near" viewBox="0 0 1920 280" preserveAspectRatio="none">
+      <path fill="#050d1a" d="M0,280 L0,140 L48,52 L96,140 L155,36 L214,142 L285,58 L356,148 L440,42 L524,146 L615,62 L706,150 L805,45 L904,146 L1010,56 L1116,150 L1225,40 L1334,146 L1445,54 L1556,148 L1670,42 L1784,145 L1875,65 L1920,130 L1920,280 Z"/>
+      <!-- Snow caps -->
+      <path fill="#cbd5e1" opacity="0.22" d="M155,36 L132,76 L155,68 L178,76 Z"/>
+      <path fill="#cbd5e1" opacity="0.22" d="M440,42 L415,84 L440,75 L465,84 Z"/>
+      <path fill="#cbd5e1" opacity="0.22" d="M1225,40 L1200,82 L1225,73 L1250,82 Z"/>
+      <path fill="#cbd5e1" opacity="0.22" d="M1670,42 L1645,84 L1670,75 L1695,84 Z"/>
+    </svg>
+
+    <canvas id="snowCanvas" class="snow-canvas"></canvas>
+    <div class="winter-scrim"></div>
   </div>
 
+  <!-- MAIN DESKTOP INTERFACE -->
   <div class="app-shell">
-    <aside class="sidebar">
+    <!-- TOP BAR -->
+    <header class="topbar glass">
       <div class="brand">
-        <div class="brand-logo">❄</div>
-        <div class="brand-text">
-          <h1>AETHERIS</h1>
-          <span>WINTER EDITION</span>
+        <div class="brand-icon">❄</div>
+        <div>
+          <div class="brand-title">AETHERIS WINTER</div>
+          <div class="brand-sub">Cinematic Audio Studio</div>
         </div>
       </div>
 
-      <nav class="nav-section">
-        <p class="nav-label">KUTUBXONA</p>
-        <button type="button" class="nav-btn active" data-filter="all">
-          <span>♫</span>
-          <span>Barcha qo‘shiqlar</span>
-          <span class="badge" id="countAll">0</span>
-        </button>
-        <button type="button" class="nav-btn" data-filter="favorites">
-          <span>♥</span>
-          <span>Sevimlilar</span>
-          <span class="badge" id="countFav">0</span>
-        </button>
-        <button type="button" class="nav-btn" data-filter="recent">
-          <span>◷</span>
-          <span>Yaqinda tinglangan</span>
-          <span class="badge" id="countRecent">0</span>
-        </button>
-      </nav>
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="searchInput" type="text" placeholder="Qo‘shiq yoki ijrochi nomini qidiring..." />
+      </div>
 
-      <nav class="nav-section">
-        <div class="nav-header-row">
-          <p class="nav-label">PLEYLISTLAR</p>
-          <button type="button" class="icon-mini-btn" id="newPlaylistBtn" title="Yangi pleylist">+</button>
-        </div>
-        <div id="customPlaylistsContainer" class="custom-playlists"></div>
-      </nav>
-
-      <div class="sidebar-footer">
-        <label class="upload-card" for="mp3Input">
-          <span class="upload-icon">⬆</span>
-          <div>
-            <strong>MP3 fayl yuklash</strong>
-            <small>Xotirada saqlanadi</small>
-          </div>
-          <input type="file" id="mp3Input" accept="audio/*" multiple hidden />
+      <div class="top-actions">
+        <button id="openAddUrlBtn" class="pill-btn" type="button">+ Audio havola</button>
+        <label class="pill-btn" style="cursor:pointer;">
+          + MP3 fayl
+          <input id="mp3FileInput" type="file" accept="audio/*" multiple hidden />
         </label>
-        <button type="button" class="url-add-btn" id="openUrlModalBtn">+ Audio havola / YouTube</button>
-        <div class="footer-row-btns">
-          <button type="button" class="url-add-btn" id="exportDataBtn" title="Sozlamalar va pleylistlarni saqlash">⬇ JSON Eksport</button>
-          <label class="url-add-btn" for="importJsonInput" title="JSON fayldan yuklash" style="text-align:center;">⬆ JSON Import</label>
-          <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
-        </div>
       </div>
-    </aside>
+    </header>
 
-    <main class="main-workspace">
-      <header class="topbar">
-        <div class="search-group">
-          <div class="search-box">
-            <span class="search-icon">⌕</span>
-            <input type="text" id="globalSearchInput" placeholder="Qo‘shiq yoki ijrochi nomi bilan qidiring..." />
-            <button type="button" class="online-search-btn" id="onlineSearchBtn">Onlayn</button>
-          </div>
-          <select id="searchRegionFilter" class="glass-select" title="Qidiruv filtri">
-            <option value="all">Filtr: Barchasi</option>
-            <option value="uz">Filtr: O‘zbekcha / UZ</option>
-            <option value="library">Filtr: Faqat pleylistim</option>
-          </select>
-        </div>
-
-        <div class="topbar-controls">
-          <button type="button" class="pill-btn active" id="bgCycleBtn" title="Qishki fonni almashtirish">🖼 Fon: <span id="bgLabel">Shimol yog‘dusi</span></button>
-          <button type="button" class="pill-btn active" id="snowToggleBtn" title="Qor rejimini almashtirish">❄ Qor: <span id="snowStatus">Sokin</span></button>
-          <button type="button" class="pill-btn" id="eqToggleBtn">🎛 EQ</button>
-          <button type="button" class="pill-btn" id="lyricsToggleBtn">📝 Matn</button>
-          <div class="timer-wrapper">
-            <button type="button" class="pill-btn" id="sleepTimerBtn">⏲ <span id="timerLabel">Taymer</span></button>
-            <div class="dropdown-menu" id="timerMenu">
-              <button type="button" data-minutes="0">O‘chirish</button>
-              <button type="button" data-minutes="15">15 daqiqa</button>
-              <button type="button" data-minutes="30">30 daqiqa</button>
-              <button type="button" data-minutes="45">45 daqiqa</button>
-              <button type="button" data-minutes="60">60 daqiqa</button>
+    <!-- 3-COLUMN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT SIDEBAR -->
+      <aside class="sidebar glass">
+        <div>
+          <div class="section-label">Kutubxona</div>
+          <div class="nav-list">
+            <div class="nav-item active" data-filter="all">
+              <span>Barcha qo‘shiqlar</span>
+              <span id="countAll">0</span>
+            </div>
+            <div class="nav-item" data-filter="favorites">
+              <span>Sevimlilar</span>
+              <span id="countFav">0</span>
             </div>
           </div>
-          <button type="button" class="icon-btn" id="shortcutsBtn" title="Klaviatura yorliqlari">?</button>
-          <button type="button" class="icon-btn" id="sceneryModeBtn" title="Manzara / Mini rejim">🏔</button>
-          <button type="button" class="icon-btn" id="fullscreenBtn" title="To‘liq ekran">⛶</button>
-        </div>
-      </header>
 
-      <section class="online-results-panel hidden" id="onlineResultsPanel">
-        <div class="panel-head">
-          <h3 id="onlineResultsTitle">🌐 Onlayn qidiruv natijalari</h3>
-          <button type="button" class="close-panel-btn" id="closeOnlineResults">✕</button>
-        </div>
-        <div class="online-results-grid" id="onlineResultsGrid"></div>
-      </section>
-
-      <section class="stage-section">
-        <div class="now-playing-card">
-          <div class="album-art-wrap" id="albumArtWrap">
-            <img id="albumArt" src="./4641.jpg" alt="Album Cover" />
+          <div class="playlist-header-row">
+            <div class="section-label" style="margin:0;">Pleylistlar</div>
+            <button id="createPlaylistBtn" class="mini-add-btn" type="button" title="Yangi pleylist">+</button>
           </div>
-          <div class="track-meta">
-            <div class="status-tag">
-              <span class="pulse-dot" id="liveDot"></span>
-              <span id="playbackStatusText">TAYYOR</span>
+          <div id="playlistList" class="playlist-list"></div>
+        </div>
+
+        <div class="sidebar-tools">
+          <button id="exportJsonBtn" class="tool-btn" type="button">⬇ JSON Eksport</button>
+          <label class="tool-btn" style="cursor:pointer;">
+            ⬆ JSON Import
+            <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+          </label>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: 2. LIVE AUDIO VISUALIZER -->
+      <section class="center-stage glass">
+        <div class="center-top">
+          <div class="now-art-wrap">
+            <div class="cover-frame">
+              <img id="heroCover" src="" alt="Album Art" />
             </div>
-            <h2 id="trackTitle">Winter Midnight Symphony</h2>
-            <p id="trackArtist">Aetheris Ensemble</p>
-            <div class="track-quick-actions">
-              <button type="button" class="action-chip" id="favCurrentBtn">♡ Sevimli</button>
-              <a class="action-chip" id="youtubeLinkBtn" href="https://www.youtube.com/results?search_query=Winter+Midnight+Symphony" target="_blank" rel="noopener">▶ YouTube</a>
-              <a class="action-chip" id="yandexLinkBtn" href="https://music.yandex.ru/search?text=Winter+Midnight+Symphony" target="_blank" rel="noopener">🎧 Yandex Music</a>
+            <div class="track-meta">
+              <h1 id="heroTitle">Trek tanlanmagan</h1>
+              <p id="heroArtist">Ijrochi</p>
+              <div class="track-badges">
+                <span class="badge" id="audioSourceBadge">Web Audio FFT</span>
+                <span class="badge violet" id="vizModeBadge">Circular Spectrum</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="visualizer-switcher">
+            <span class="section-label" style="margin:0;">Vizualizator rejimi</span>
+            <div class="mode-group">
+              <button id="modeCircularBtn" class="mode-btn active" type="button">Circular Spectrum</button>
+              <button id="modeBarsBtn" class="mode-btn" type="button">Equalizer Bars</button>
             </div>
           </div>
         </div>
 
-        <div class="visualizer-card">
-          <div class="viz-header">
-            <span>JONLI AUDIO SPEKTR</span>
-            <div class="viz-modes" id="vizModes">
-              <button type="button" class="viz-mode-btn active" data-mode="bars">Bars</button>
-              <button type="button" class="viz-mode-btn" data-mode="wave">Wave</button>
-              <button type="button" class="viz-mode-btn" data-mode="circle">Circular</button>
-              <button type="button" class="viz-mode-btn" data-mode="spectrum">Spectrum</button>
-            </div>
-          </div>
+        <div class="visualizer-box">
           <canvas id="visualizerCanvas"></canvas>
         </div>
       </section>
 
-      <section class="playlist-section">
-        <div class="playlist-header">
-          <div>
-            <h3 id="playlistViewTitle">Barcha qo‘shiqlar</h3>
-            <small class="hint-text">Sudrab tartiblang • Pleyerni ekran bo‘ylab sudrab ko‘chirish mumkin</small>
-          </div>
-          <select id="sortSelect" class="glass-select">
-            <option value="custom">Tartib: Maxsus</option>
-            <option value="title">Nomi bo‘yicha (A–Z)</option>
-            <option value="artist">Ijrochi bo‘yicha</option>
-            <option value="duration">Davomiyligi bo‘yicha</option>
-          </select>
+      <!-- RIGHT PANEL: 3. PREMIUM GLASSMORPHISM PLAYLIST -->
+      <section class="playlist-panel glass">
+        <div class="panel-head">
+          <h2 id="currentViewHeading">Barcha qo‘shiqlar</h2>
+          <span id="visibleTrackCount" class="track-count">0 trek</span>
         </div>
-
-        <div class="playlist-table-head">
-          <span>#</span>
-          <span>TREK</span>
-          <span>IJROCHI</span>
-          <span>VAQT</span>
-          <span>AMAL</span>
-        </div>
-        <div class="playlist-body" id="playlistContainer"></div>
+        <div id="trackList" class="track-list"></div>
       </section>
     </main>
 
-    <aside class="right-drawer hidden" id="rightDrawer">
-      <div class="drawer-block">
-        <div class="drawer-head">
-          <h4>🎛 Audio Ekvalayzer</h4>
-          <button type="button" class="close-drawer-btn" id="closeDrawerBtn">✕</button>
-        </div>
-        <div class="eq-presets">
-          <button type="button" class="preset-btn active" data-preset="flat">Flat</button>
-          <button type="button" class="preset-btn" data-preset="bass">Deep Bass</button>
-          <button type="button" class="preset-btn" data-preset="winter">Crystal Winter</button>
-          <button type="button" class="preset-btn" data-preset="vocal">Vocal</button>
-        </div>
-        <div class="eq-sliders">
-          <div class="eq-band">
-            <label>BASS (60Hz)</label>
-            <input type="range" id="eqBass" min="-12" max="12" value="0" step="1" />
-            <span id="valBass">0 dB</span>
-          </div>
-          <div class="eq-band">
-            <label>MID (1kHz)</label>
-            <input type="range" id="eqMid" min="-12" max="12" value="0" step="1" />
-            <span id="valMid">0 dB</span>
-          </div>
-          <div class="eq-band">
-            <label>TREBLE (10kHz)</label>
-            <input type="range" id="eqTreble" min="-12" max="12" value="0" step="1" />
-            <span id="valTreble">0 dB</span>
-          </div>
+    <!-- BOTTOM TRANSPORT BAR -->
+    <footer class="transport-bar glass">
+      <div class="mini-track">
+        <img id="miniCover" src="" alt="Mini Cover" />
+        <div class="mini-track-text">
+          <div id="miniTitle" class="t-name">Trek tanlanmagan</div>
+          <div id="miniArtist" class="t-artist">Tayyor</div>
         </div>
       </div>
 
-      <div class="drawer-block lyrics-block">
-        <div class="drawer-head">
-          <h4>📝 Qo‘shiq matni</h4>
-          <button type="button" class="mini-text-btn" id="editLyricsBtn">Tahrirlash</button>
+      <div class="center-controls">
+        <div class="transport-buttons">
+          <button id="prevBtn" class="ctrl-btn" type="button" title="Oldingi">⏮</button>
+          <button id="playPauseBtn" class="play-btn" type="button" title="Ijro / Pauza">▶</button>
+          <button id="nextBtn" class="ctrl-btn" type="button" title="Keyingi">⏭</button>
         </div>
-        <div class="lyrics-content" id="lyricsDisplay"></div>
-        <textarea class="lyrics-editor hidden" id="lyricsEditor" placeholder="Qo‘shiq matnini yozing..."></textarea>
+        <div class="scrubber-row">
+          <span id="currentTimeText">0:00</span>
+          <input id="seekBar" type="range" min="0" max="100" value="0" step="0.1" />
+          <span id="durationTimeText">0:00</span>
+        </div>
       </div>
-    </aside>
+
+      <div class="right-controls">
+        <span>🔊</span>
+        <input id="volumeBar" type="range" min="0" max="1" step="0.01" value="0.8" />
+        <span id="volumePercentText">80%</span>
+      </div>
+    </footer>
   </div>
 
-  <footer class="player-dock" id="playerDock" title="Sudrab ko‘chiring • Ikki marta bosilsa joyiga qaytadi">
-    <div class="dock-track-info">
-      <img id="dockArt" src="./4641.jpg" alt="Cover" />
-      <div class="dock-text">
-        <strong id="dockTitle">Winter Midnight Symphony</strong>
-        <span id="dockArtist">Aetheris Ensemble</span>
-      </div>
-    </div>
-
-    <div class="dock-center">
-      <div class="transport-buttons">
-        <button type="button" class="ctrl-btn" id="shuffleBtn" title="Aralashtirish">🔀</button>
-        <button type="button" class="ctrl-btn" id="prevBtn" title="Oldingi">⏮</button>
-        <button type="button" class="play-pause-btn" id="playPauseBtn" title="Ijro / Pauza">▶</button>
-        <button type="button" class="ctrl-btn" id="nextBtn" title="Keyingi">⏭</button>
-        <button type="button" class="ctrl-btn" id="repeatBtn" title="Takrorlash">🔁</button>
-        <button type="button" class="speed-chip-btn" id="speedBtn" title="Ijro tezligi">1.0x</button>
-      </div>
-      <div class="progress-row">
-        <span class="time-code" id="currentTime">0:00</span>
-        <div class="progress-bar-wrap" id="progressWrap">
-          <div class="progress-bar-fill" id="progressFill"></div>
-          <div class="progress-thumb" id="progressThumb"></div>
-        </div>
-        <span class="time-code" id="totalDuration">0:00</span>
-      </div>
-    </div>
-
-    <div class="dock-right">
-      <button type="button" class="ctrl-btn" id="muteBtn" title="Ovoz">🔊</button>
-      <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.8" />
-      <span class="vol-percent" id="volPercent">80%</span>
-      <button type="button" class="ctrl-btn" id="resetDockPosBtn" title="Joylashuvni qaytarish">⌖</button>
-      <button type="button" class="expand-pill-btn" id="exitSceneryBtn" title="Katta oynaga qaytish">⛶ Katta</button>
-    </div>
-  </footer>
-
-  <div class="modal-backdrop hidden" id="urlModal">
+  <!-- ADD URL MODAL -->
+  <div id="addUrlModal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>Audio havola yoki YouTube qo‘shish</h3>
-      <p>To‘g‘ridan-to‘g‘ri audio URL kiriting yoki URL ni bo‘sh qoldirib YouTube’da qidiring.</p>
-      <input type="text" id="customTrackTitle" placeholder="Qo‘shiq nomi" />
-      <input type="text" id="customTrackArtist" placeholder="Ijrochi nomi" />
-      <input type="url" id="customTrackUrl" placeholder="Audio URL (.mp3/.ogg) yoki bo‘sh qoldiring" />
+      <h3>Audio havola qo‘shish</h3>
+      <input id="newTrackTitle" type="text" placeholder="Qo‘shiq nomi" />
+      <input id="newTrackArtist" type="text" placeholder="Ijrochi nomi" />
+      <input id="newTrackUrl" type="url" placeholder="Audio havola (.mp3 / .ogg / .wav)" />
       <div class="modal-actions">
-        <button type="button" class="pill-btn" id="cancelUrlModal">Bekor qilish</button>
-        <button type="button" class="primary-btn" id="saveUrlTrack">Qo‘shish</button>
+        <button id="cancelUrlBtn" class="pill-btn" type="button">Bekor qilish</button>
+        <button id="saveUrlTrackBtn" class="pill-btn active" type="button">Qo‘shish</button>
       </div>
     </div>
   </div>
 
-  <div class="modal-backdrop hidden" id="shortcutsModal">
-    <div class="modal-card">
-      <h3>⌨ Klaviatura yorliqlari</h3>
-      <div class="shortcut-list">
-        <div class="shortcut-row"><span>Ijro / Pauza</span><span class="kbd-pill">Space</span></div>
-        <div class="shortcut-row"><span>Keyingi / Oldingi trek</span><span class="kbd-pill">→ / ←</span></div>
-        <div class="shortcut-row"><span>Ovozni o‘chirish / yoqish</span><span class="kbd-pill">M</span></div>
-        <div class="shortcut-row"><span>Pleyerni joyiga qaytarish</span><span class="kbd-pill">R</span></div>
-        <div class="shortcut-row"><span>Manzara rejimidan chiqish</span><span class="kbd-pill">Esc</span></div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="primary-btn" id="closeShortcutsModal">Tushunarli</button>
-      </div>
-    </div>
-  </div>
-
-  <audio id="audioElement"></audio>
+  <audio id="audioEl" crossorigin="anonymous" preload="metadata"></audio>
 
   <script>
-    const WINTER_BACKGROUNDS = [
-      {
-        name: 'Shimol yog‘dusi',
-        url: './4641.jpg',
-        fallback: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=2070&q=85'
-      },
-      {
-        name: 'Qorli tog‘ va shafaq',
-        url: './4642.jpg',
-        fallback: 'https://images.unsplash.com/photo-1478265409131-1f65c88f965c?auto=format&fit=crop&w=2070&q=85'
-      }
-    ];
-
-    const SNOW_MODES = ['calm', 'storm', 'off'];
-    const SNOW_LABELS = { calm: 'Sokin', storm: 'Bo‘ron', off: 'O‘chiq' };
-    const SPEEDS = [0.75, 1.0, 1.25, 1.5];
+    // --- DEFAULT WINTER TRACKS (SYNTHESIZED FALLBACK + REAL STREAM SAMPLES) ---
+    function makeWinterCoverSvg(title, artist, accentA, accentB) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0a192f"/>
+              <stop offset="55%" stop-color="${accentA}"/>
+              <stop offset="100%" stop-color="${accentB}"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="400" fill="url(#g)"/>
+          <circle cx="200" cy="175" r="88" fill="rgba(255,255,255,0.08)" stroke="rgba(224,242,254,0.35)" stroke-width="2"/>
+          <polygon points="90,340 155,215 220,340" fill="rgba(4,12,24,0.65)"/>
+          <polygon points="180,340 250,195 320,340" fill="rgba(4,12,24,0.75)"/>
+          <text x="200" y="366" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="16" font-weight="bold">${title.slice(0, 26)}</text>
+        </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
 
     const DEFAULT_TRACKS = [
       {
-        id: 'def-1',
-        title: 'Winter Midnight Symphony',
-        artist: 'Aetheris Ensemble',
-        duration: 184,
-        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-        fallbackUrl: 'https://ia800504.us.archive.org/33/items/RelaxingPianoMusic_201809/Relaxing%20Piano%20Music.mp3',
-        cover: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
-        accent: 'rgba(56, 189, 248, 0.28)',
-        lyrics: "Qor yog‘ar ohista, tun sokin va jim,\nYulduzlar ostida porlar keng osmon.\nSovuq shamol kuylar qishki ohangin,\nQalbda iliq xotira yashaydi hamon."
+        id: "trk-1",
+        title: "Midnight Pine Resonance",
+        artist: "Aetheris Winter Ensemble",
+        url: "https://cdn.pixabay.com/audio/2024/11/29/audio_5ff5461b60.mp3",
+        cover: makeWinterCoverSvg("Midnight Pine", "Aetheris", "#1e3a8a", "#7e22ce"),
+        favorite: true,
+        playlistId: "pl-winter"
       },
       {
-        id: 'def-2',
-        title: 'Crystal Pine Forest',
-        artist: 'Nordic Nocturne',
-        duration: 212,
-        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
-        fallbackUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-        cover: 'https://images.unsplash.com/photo-1478265409131-1f65c88f965c?auto=format&fit=crop&w=600&q=80',
-        accent: 'rgba(129, 140, 248, 0.28)',
-        lyrics: "Archa shoxlarida kumush qor izi,\nUzoqda miltirar chiroqlar nuri.\nHar bir nota ichra qishning nafasi,\nSokin kechalarning eng go‘zal siri."
+        id: "trk-2",
+        title: "Crystal Frost & Aurora",
+        artist: "Nordic Glass Collective",
+        url: "https://cdn.pixabay.com/audio/2024/10/07/audio_c50b776e1f.mp3",
+        cover: makeWinterCoverSvg("Crystal Frost", "Nordic Glass", "#0369a1", "#6d28d9"),
+        favorite: false,
+        playlistId: "pl-winter"
       },
       {
-        id: 'def-3',
-        title: 'Aurora Over Frozen Lake',
-        artist: 'Vespera Strings',
-        duration: 196,
-        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
-        fallbackUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
-        cover: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=600&q=80',
-        accent: 'rgba(45, 212, 191, 0.26)',
-        lyrics: "Muzlagan ko‘l uzra shimol yog‘dusi,\nMoviy va binafsha ranglar jilvasi.\nYangi yil oqshomi kirib kelmoqda,\nYurakda yangraydi orzu navosi."
-      },
-      {
-        id: 'def-4',
-        title: 'Golden Hearth & Snowfall',
-        artist: 'Clara Lindqvist',
-        duration: 225,
-        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
-        fallbackUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
-        cover: 'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=600&q=80',
-        accent: 'rgba(245, 201, 123, 0.26)',
-        lyrics: "Deraza ortida oppoq qor bo‘roni,\nIchkarida esa iliq sham yorug‘i.\nHar lahza bayramning shukuhin berar,\nQishning eng musaffo, sokin qo‘shig‘i."
+        id: "trk-3",
+        title: "Warm Lanterns in Snowfall",
+        artist: "Velvet Polar Keys",
+        url: "https://cdn.pixabay.com/audio/2024/09/10/audio_6e2f8f8f79.mp3",
+        cover: makeWinterCoverSvg("Warm Lanterns", "Velvet Polar", "#0f766e", "#4338ca"),
+        favorite: true,
+        playlistId: "pl-night"
       }
     ];
 
-    let tracks = [...DEFAULT_TRACKS];
-    let cur = 0;
-    let playing = false;
-    let isShuffle = false;
-    let repeatMode = 'all';
-    let vizMode = 'bars';
-    let currentFilter = 'all';
-    let searchQuery = '';
-    let searchRegion = 'all';
-    let sortMode = 'custom';
-    let snowMode = localStorage.getItem('aetheris_snow_mode') || 'calm';
-    if (!SNOW_MODES.includes(snowMode)) snowMode = 'calm';
-    let speedIndex = Number(localStorage.getItem('aetheris_speed_idx') || '1');
-    if (speedIndex < 0 || speedIndex >= SPEEDS.length) speedIndex = 1;
-    let bgIndex = Number(localStorage.getItem('aetheris_bg_idx') || '0');
-    let draggedTrackId = null;
-    let sleepTimerId = null;
-    let sleepSecondsLeft = 0;
-    let searchTimer = null;
-    let searchToken = 0;
-    let searchPool = [];
-    let searchItems = [];
-    let db = null;
-    let fallbackTried = false;
+    const DEFAULT_PLAYLISTS = [
+      { id: "pl-winter", name: "Qishki Kayfiyat" },
+      { id: "pl-night", name: "Tungi Sokinlik" }
+    ];
 
-    let favorites = JSON.parse(localStorage.getItem('aetheris_favs') || '[]');
-    let recentlyPlayed = JSON.parse(localStorage.getItem('aetheris_recent') || '[]');
-    let customPlaylists = JSON.parse(localStorage.getItem('aetheris_playlists') || '[]');
-    let lyricsMap = JSON.parse(localStorage.getItem('aetheris_lyrics') || '{}');
-    let savedTracksMeta = JSON.parse(localStorage.getItem('aetheris_saved_tracks') || '[]');
-    if (!customPlaylists.length) {
-      customPlaylists = [{ id: 'pl-winter', name: 'Yangi Yil Pleylistim', trackIds: [] }];
-    }
-
-    const aud = document.getElementById('audioElement');
-    let audioCtx = null, analyser = null, dataArray = null;
-    let bassFilter = null, midFilter = null, trebleFilter = null;
-    let audioGraphReady = false, audioGraphCorsBlocked = false;
-
-    function applyBackground(index) {
-      bgIndex = ((index % WINTER_BACKGROUNDS.length) + WINTER_BACKGROUNDS.length) % WINTER_BACKGROUNDS.length;
-      const item = WINTER_BACKGROUNDS[bgIndex];
-      const bgEl = document.getElementById('bgImage');
-      const probe = new Image();
-      probe.onload = () => {
-        bgEl.style.backgroundImage = `url('${item.url}')`;
-      };
-      probe.onerror = () => {
-        bgEl.style.backgroundImage = `url('${item.fallback}')`;
-      };
-      probe.src = item.url;
-      document.getElementById('bgLabel').textContent = item.name;
-      localStorage.setItem('aetheris_bg_idx', String(bgIndex));
-    }
-
-    document.getElementById('bgCycleBtn').onclick = () => applyBackground(bgIndex + 1);
-
-    function applySpeed() {
-      const rate = SPEEDS[speedIndex];
-      aud.playbackRate = rate;
-      document.getElementById('speedBtn').textContent = `${rate.toFixed(2).replace(/\.00$/, '.0')}x`;
-      localStorage.setItem('aetheris_speed_idx', String(speedIndex));
-    }
-
-    document.getElementById('speedBtn').onclick = () => {
-      speedIndex = (speedIndex + 1) % SPEEDS.length;
-      applySpeed();
+    const STORAGE_KEYS = {
+      tracks: "aetheris_winter_tracks_v1",
+      playlists: "aetheris_winter_playlists_v1",
+      currentTrackId: "aetheris_winter_current_track_v1",
+      vizMode: "aetheris_winter_viz_mode_v1",
+      volume: "aetheris_winter_volume_v1"
     };
 
-    const UZ_HINTS = [
-      'o‘zbek', 'uzbek', 'toshkent', 'samarqand', 'buxoro', 'farg‘ona', 'fargona',
-      'andijon', 'namangan', 'xiva', 'xorazm', 'navoiy', 'qashqadaryo', 'surxondaryo',
-      'sevgilim', 'yomg‘ir', 'yomgir', 'tong', 'yorim', 'ko‘ngil', 'kongil', 'dil',
-      'qalb', 'sog‘indim', 'sogindim', 'ona', 'vatan', 'bahor', 'kuz', 'qish', 'yoz'
-    ];
-
-    function isLikelyUzbekTrack(item) {
-      const text = `${item.title || ''} ${item.artist || ''}`.toLowerCase();
-      if (/[oOgG][‘'`ʻ’]|sh|ch|ng|[а-яёўқғҳ]/i.test(text)) return true;
-      return UZ_HINTS.some(hint => text.includes(hint));
-    }
-
-    function initStorageDB() {
-      if (!('indexedDB' in window)) {
-        mergeSavedTracks([]);
-        return;
-      }
-      const req = indexedDB.open('AetherisWinterDB_2027', 1);
-      req.onupgradeneeded = (e) => {
-        const d = e.target.result;
-        if (!d.objectStoreNames.contains('mp3files')) {
-          d.createObjectStore('mp3files', { keyPath: 'id' });
-        }
-      };
-      req.onsuccess = (e) => {
-        db = e.target.result;
-        const tx = db.transaction('mp3files', 'readonly');
-        tx.objectStore('mp3files').getAll().onsuccess = (ev) => {
-          mergeSavedTracks(ev.target.result || []);
-        };
-      };
-      req.onerror = () => mergeSavedTracks([]);
-    }
-
-    function storeMP3InDB(id, file) {
-      if (!db || !file) return;
+    function loadJson(key, fallback) {
       try {
-        const tx = db.transaction('mp3files', 'readwrite');
-        tx.objectStore('mp3files').put({ id, file });
-      } catch (_) {}
-    }
-
-    function deleteMP3FromDB(id) {
-      if (!db || !id) return;
-      try {
-        const tx = db.transaction('mp3files', 'readwrite');
-        tx.objectStore('mp3files').delete(id);
-      } catch (_) {}
-    }
-
-    function mergeSavedTracks(mp3Records) {
-      const fileMap = new Map(mp3Records.map(r => [r.id, r.file]));
-      const restored = savedTracksMeta.map(item => {
-        if (item.isLocalFile) {
-          const f = fileMap.get(item.id);
-          if (!f) return null;
-          return { ...item, url: URL.createObjectURL(f) };
-        }
-        return item;
-      }).filter(Boolean);
-
-      const existingIds = new Set(restored.map(t => t.id));
-      const baseDefaults = DEFAULT_TRACKS.filter(t => !existingIds.has(t.id));
-      tracks = [...restored, ...baseDefaults];
-      loadTrack(0, false);
-    }
-
-    function saveTracksList() {
-      const serializable = tracks
-        .filter(t => !DEFAULT_TRACKS.some(d => d.id === t.id))
-        .map(({ url, ...rest }) => ({
-          ...rest,
-          url: rest.isLocalFile ? null : url
-        }));
-      localStorage.setItem('aetheris_saved_tracks', JSON.stringify(serializable));
-    }
-
-    function initAudioGraph() {
-      if (audioGraphReady || audioGraphCorsBlocked) return;
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new Ctx();
-        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-        const src = audioCtx.createMediaElementSource(aud);
-        bassFilter = audioCtx.createBiquadFilter();
-        bassFilter.type = 'lowshelf';
-        bassFilter.frequency.value = 60;
-
-        midFilter = audioCtx.createBiquadFilter();
-        midFilter.type = 'peaking';
-        midFilter.frequency.value = 1000;
-
-        trebleFilter = audioCtx.createBiquadFilter();
-        trebleFilter.type = 'highshelf';
-        trebleFilter.frequency.value = 10000;
-
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256;
-        dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-        src.connect(bassFilter);
-        bassFilter.connect(midFilter);
-        midFilter.connect(trebleFilter);
-        trebleFilter.connect(analyser);
-        analyser.connect(audioCtx.destination);
-        applyEQ();
-        audioGraphReady = true;
-      } catch (_) {
-        audioGraphCorsBlocked = true;
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
       }
     }
 
-    function applyEQ() {
-      const b = Number(document.getElementById('eqBass').value);
-      const m = Number(document.getElementById('eqMid').value);
-      const t = Number(document.getElementById('eqTreble').value);
-      document.getElementById('valBass').textContent = `${b} dB`;
-      document.getElementById('valMid').textContent = `${m} dB`;
-      document.getElementById('valTreble').textContent = `${t} dB`;
-      if (bassFilter) bassFilter.gain.value = b;
-      if (midFilter) midFilter.gain.value = m;
-      if (trebleFilter) trebleFilter.gain.value = t;
+    let tracks = loadJson(STORAGE_KEYS.tracks, DEFAULT_TRACKS);
+    let playlists = loadJson(STORAGE_KEYS.playlists, DEFAULT_PLAYLISTS);
+    let activeFilter = "all"; // "all" | "favorites" | playlistId
+    let searchQuery = "";
+    let vizMode = localStorage.getItem(STORAGE_KEYS.vizMode) || "circular";
+    let currentTrackId = localStorage.getItem(STORAGE_KEYS.currentTrackId) || (tracks[0] && tracks[0].id) || null;
+    let isPlaying = false;
+
+    const audioEl = document.getElementById("audioEl");
+    audioEl.volume = parseFloat(localStorage.getItem(STORAGE_KEYS.volume) || "0.8");
+    document.getElementById("volumeBar").value = audioEl.volume;
+    document.getElementById("volumePercentText").textContent = Math.round(audioEl.volume * 100) + "%";
+
+    function savePlayerState() {
+      localStorage.setItem(STORAGE_KEYS.tracks, JSON.stringify(tracks));
+      localStorage.setItem(STORAGE_KEYS.playlists, JSON.stringify(playlists));
+      if (currentTrackId) localStorage.setItem(STORAGE_KEYS.currentTrackId, currentTrackId);
+      localStorage.setItem(STORAGE_KEYS.vizMode, vizMode);
+      localStorage.setItem(STORAGE_KEYS.volume, String(audioEl.volume));
     }
 
-    function syncPlayState(customStatus) {
-      document.getElementById('playPauseBtn').textContent = playing ? '⏸' : '▶';
-      document.getElementById('playbackStatusText').textContent =
-        customStatus || (playing ? 'IJRO ETILMOQDA' : 'TAYYOR');
-      document.getElementById('liveDot').classList.toggle('active', playing);
-      document.getElementById('albumArtWrap').classList.toggle('playing', playing);
-      if (!playing) {
-        document.documentElement.style.setProperty('--ambient-scale', '1');
-      }
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
     }
 
-    function loadTrack(index, autoPlay = false) {
-      if (!tracks.length) return;
-      cur = ((index % tracks.length) + tracks.length) % tracks.length;
-      const tr = tracks[cur];
-      fallbackTried = false;
-
-      aud.pause();
-      aud.src = tr.url || '';
-      aud.load();
-      applySpeed();
-
-      document.getElementById('trackTitle').textContent = tr.title;
-      document.getElementById('trackArtist').textContent = tr.artist;
-      document.getElementById('dockTitle').textContent = tr.title;
-      document.getElementById('dockArtist').textContent = tr.artist;
-      document.getElementById('albumArt').src = tr.cover || DEFAULT_TRACKS[0].cover;
-      document.getElementById('dockArt').src = tr.cover || DEFAULT_TRACKS[0].cover;
-      document.documentElement.style.setProperty('--ambient-color', tr.accent || 'rgba(125, 211, 252, 0.25)');
-
-      const qEnc = encodeURIComponent(`${tr.title} ${tr.artist}`);
-      document.getElementById('youtubeLinkBtn').href = `https://www.youtube.com/results?search_query=${qEnc}`;
-      document.getElementById('yandexLinkBtn').href = `https://music.yandex.ru/search?text=${qEnc}`;
-
-      const lText = lyricsMap[tr.id] ?? tr.lyrics ?? '';
-      document.getElementById('lyricsDisplay').textContent =
-        lText || 'Matn kiritilmagan.\n"Tahrirlash" orqali matn qo‘shing.';
-      document.getElementById('lyricsEditor').value = lText;
-
-      updateFavBtn();
-      renderPlaylist();
-
-      if (autoPlay) playCurrent();
-      else { playing = false; syncPlayState('TAYYOR'); }
+    function getCurrentTrack() {
+      return tracks.find((t) => t.id === currentTrackId) || tracks[0] || null;
     }
 
-    async function playCurrent() {
-      const tr = tracks[cur];
-      if (!tr || !tr.url) return;
-      if (!aud.src) aud.src = tr.url;
-      initAudioGraph();
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-      applySpeed();
-      syncPlayState('YUKLANMOQDA...');
-      try {
-        await aud.play();
-        playing = true;
-        recentlyPlayed = [tr.id, ...recentlyPlayed.filter(x => x !== tr.id)].slice(0, 25);
-        saveMeta();
-        syncPlayState('IJRO ETILMOQDA');
-      } catch (_) {
-        if (!fallbackTried && tr.fallbackUrl) {
-          fallbackTried = true;
-          aud.src = tr.fallbackUrl;
-          try {
-            await aud.play();
-            playing = true;
-            syncPlayState('IJRO ETILMOQDA');
-            renderPlaylist();
-            return;
-          } catch (__) {}
-        }
-        playing = false;
-        syncPlayState('HAVOLA OCHILMADI (MP3 YUKLANG)');
-      }
-      renderPlaylist();
+    function getFilteredTracks() {
+      return tracks.filter((t) => {
+        const matchesFilter =
+          activeFilter === "all" ||
+          (activeFilter === "favorites" && t.favorite) ||
+          t.playlistId === activeFilter;
+        const q = searchQuery.trim().toLowerCase();
+        const matchesQuery =
+          !q ||
+          t.title.toLowerCase().includes(q) ||
+          t.artist.toLowerCase().includes(q);
+        return matchesFilter && matchesQuery;
+      });
     }
 
-    aud.addEventListener('error', () => {
-      const tr = tracks[cur];
-      if (!fallbackTried && tr && tr.fallbackUrl) {
-        fallbackTried = true;
-        aud.src = tr.fallbackUrl;
-        if (playing) aud.play().catch(() => { playing = false; syncPlayState('HAVOLA OCHILMADI'); });
-      } else if (playing) {
-        playing = false;
-        syncPlayState('HAVOLA OCHILMADI (MP3 YUKLANG)');
-        renderPlaylist();
-      }
-    });
+    function renderAll() {
+      const favCount = tracks.filter((t) => t.favorite).length;
+      document.getElementById("countAll").textContent = tracks.length;
+      document.getElementById("countFav").textContent = favCount;
 
-    function togglePlay() {
-      if (playing) {
-        aud.pause();
-        playing = false;
-        syncPlayState('PAUZA');
-        renderPlaylist();
-      } else {
-        playCurrent();
-      }
-    }
+      const plContainer = document.getElementById("playlistList");
+      plContainer.innerHTML = "";
+      playlists.forEach((pl) => {
+        const item = document.createElement("div");
+        item.className = "nav-item" + (activeFilter === pl.id ? " active" : "");
+        const cnt = tracks.filter((t) => t.playlistId === pl.id).length;
+        item.innerHTML = `<span>❄ ${pl.name}</span><span>${cnt}</span>`;
+        item.addEventListener("click", () => {
+          activeFilter = pl.id;
+          document.querySelectorAll(".nav-item[data-filter]").forEach((el) => el.classList.remove("active"));
+          renderAll();
+        });
+        plContainer.appendChild(item);
+      });
 
-    function nextTrack() {
-      if (!tracks.length) return;
-      if (repeatMode === 'one') { aud.currentTime = 0; playCurrent(); return; }
-      if (repeatMode === 'none' && !isShuffle && cur >= tracks.length - 1) {
-        aud.pause(); playing = false; syncPlayState('TAYYOR'); renderPlaylist(); return;
-      }
-      if (isShuffle && tracks.length > 1) {
-        let n = cur;
-        while (n === cur) n = Math.floor(Math.random() * tracks.length);
-        loadTrack(n, true);
-      } else {
-        loadTrack(cur + 1, true);
-      }
-    }
-
-    function prevTrack() {
-      if (!tracks.length) return;
-      if (aud.currentTime > 3) { aud.currentTime = 0; return; }
-      loadTrack(cur - 1, true);
-    }
-
-    function getFiltered() {
-      let list = [...tracks];
-      if (currentFilter === 'favorites') list = list.filter(t => favorites.includes(t.id));
-      else if (currentFilter === 'recent') list = recentlyPlayed.map(id => tracks.find(t => t.id === id)).filter(Boolean);
-      else if (currentFilter !== 'all') {
-        const pl = customPlaylists.find(p => p.id === currentFilter);
-        if (pl) list = pl.trackIds.map(id => tracks.find(t => t.id === id)).filter(Boolean);
-      }
-      if (searchRegion === 'uz') {
-        list = list.filter(isLikelyUzbekTrack);
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        list = list.filter(t => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q));
-      }
-      if (sortMode === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
-      else if (sortMode === 'artist') list.sort((a, b) => a.artist.localeCompare(b.artist));
-      else if (sortMode === 'duration') list.sort((a, b) => (a.duration || 0) - (b.duration || 0));
-      return list;
-    }
-
-    function renderPlaylist() {
-      document.getElementById('countAll').textContent = tracks.length;
-      document.getElementById('countFav').textContent = favorites.length;
-      document.getElementById('countRecent').textContent = recentlyPlayed.length;
-
-      const list = getFiltered();
-      const activeId = tracks[cur]?.id;
-      const box = document.getElementById('playlistContainer');
-
-      if (!list.length) {
-        box.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px;">Qo‘shiq topilmadi. Filtrni o‘zgartiring, MP3 yuklang yoki qidiring.</div>`;
-        return;
+      const headingEl = document.getElementById("currentViewHeading");
+      if (activeFilter === "all") headingEl.textContent = "Barcha qo‘shiqlar";
+      else if (activeFilter === "favorites") headingEl.textContent = "Sevimli qo‘shiqlar";
+      else {
+        const found = playlists.find((p) => p.id === activeFilter);
+        headingEl.textContent = found ? found.name : "Pleylist";
       }
 
-      box.innerHTML = list.map((tr, i) => {
-        const isCur = tr.id === activeId;
-        const isPlay = isCur && playing;
-        const isFav = favorites.includes(tr.id);
-        return `
-          <div class="track-row ${isCur ? 'active' : ''}" draggable="true" data-id="${tr.id}">
-            <div class="track-num">${isPlay ? '<div class="eq-bars-mini"><span></span><span></span><span></span></div>' : i + 1}</div>
-            <div class="track-main-cell">
-              <img src="${tr.cover || DEFAULT_TRACKS[0].cover}" alt="" />
-              <strong>${esc(tr.title)}</strong>
-            </div>
-            <div class="track-artist-cell">${esc(tr.artist)}</div>
-            <div class="track-dur-cell">${fmt(tr.duration || 0)}</div>
-            <div class="track-actions-cell">
-              <button type="button" class="row-icon-btn ${isFav ? 'fav-active' : ''}" data-act="fav">${isFav ? '♥' : '♡'}</button>
-              <button type="button" class="row-icon-btn" data-act="pl">+</button>
-              <button type="button" class="row-icon-btn" data-act="del">✕</button>
-            </div>
+      const visible = getFilteredTracks();
+      document.getElementById("visibleTrackCount").textContent = `${visible.length} trek`;
+
+      const listEl = document.getElementById("trackList");
+      listEl.innerHTML = "";
+      visible.forEach((trk) => {
+        const row = document.createElement("div");
+        row.className = "track-row" + (trk.id === currentTrackId ? " active" : "");
+        row.innerHTML = `
+          <img class="row-art" src="${trk.cover}" alt="${trk.title}" />
+          <div class="row-info">
+            <div class="row-title">${trk.title}</div>
+            <div class="row-artist">${trk.artist}</div>
+          </div>
+          <div class="row-actions">
+            <button class="icon-btn fav ${trk.favorite ? "active" : ""}" type="button" title="Sevimli">♥</button>
+            <button class="icon-btn del" type="button" title="O‘chirish">✕</button>
           </div>
         `;
-      }).join('');
-
-      box.querySelectorAll('.track-row').forEach(row => {
-        const id = row.dataset.id;
-        row.addEventListener('click', (e) => {
-          const act = e.target.closest('[data-act]')?.dataset.act;
-          if (act === 'fav') { e.stopPropagation(); toggleFav(id); return; }
-          if (act === 'pl') {
-            e.stopPropagation();
-            if (!customPlaylists[0].trackIds.includes(id)) {
-              customPlaylists[0].trackIds.push(id);
-              saveMeta(); renderPlaylistsNav();
-            }
-            return;
-          }
-          if (act === 'del') {
-            e.stopPropagation();
-            if (tracks.length <= 1) return;
-            const idx = tracks.findIndex(t => t.id === id);
-            tracks.splice(idx, 1);
-            deleteMP3FromDB(id);
-            favorites = favorites.filter(x => x !== id);
-            recentlyPlayed = recentlyPlayed.filter(x => x !== id);
-            saveTracksList();
-            saveMeta();
-            loadTrack(Math.min(idx, tracks.length - 1), playing);
-            return;
-          }
-          const idx = tracks.findIndex(t => t.id === id);
-          if (idx !== -1) {
-            if (idx === cur && playing) togglePlay();
-            else loadTrack(idx, true);
-          }
+        row.addEventListener("click", (e) => {
+          if (e.target.closest(".icon-btn")) return;
+          selectAndPlayTrack(trk.id);
         });
-
-        row.addEventListener('dragstart', () => { draggedTrackId = id; row.classList.add('dragging'); });
-        row.addEventListener('dragend', () => { draggedTrackId = null; row.classList.remove('dragging'); });
-        row.addEventListener('dragover', (e) => e.preventDefault());
-        row.addEventListener('drop', (e) => {
-          e.preventDefault();
-          if (!draggedTrackId || draggedTrackId === id) return;
-          const from = tracks.findIndex(t => t.id === draggedTrackId);
-          const to = tracks.findIndex(t => t.id === id);
-          const activeTrackId = tracks[cur]?.id;
-          const [m] = tracks.splice(from, 1);
-          tracks.splice(to, 0, m);
-          cur = Math.max(0, tracks.findIndex(t => t.id === activeTrackId));
-          saveTracksList();
-          renderPlaylist();
+        row.querySelector(".fav").addEventListener("click", (e) => {
+          e.stopPropagation();
+          trk.favorite = !trk.favorite;
+          savePlayerState();
+          renderAll();
         });
-      });
-    }
-
-    function toggleFav(id) {
-      if (favorites.includes(id)) favorites = favorites.filter(x => x !== id);
-      else favorites.push(id);
-      saveMeta();
-      updateFavBtn();
-      renderPlaylist();
-    }
-
-    function updateFavBtn() {
-      const id = tracks[cur]?.id;
-      const fav = id && favorites.includes(id);
-      const btn = document.getElementById('favCurrentBtn');
-      btn.textContent = fav ? '♥ Sevimlilarda' : '♡ Sevimli';
-      btn.classList.toggle('favorited', Boolean(fav));
-    }
-
-    function renderPlaylistsNav() {
-      const wrap = document.getElementById('customPlaylistsContainer');
-      wrap.innerHTML = customPlaylists.map(pl => `
-        <div class="playlist-nav-item">
-          <button type="button" class="nav-btn ${currentFilter === pl.id ? 'active' : ''}" data-filter="${pl.id}">
-            <span>❄</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(pl.name)}</span><span class="badge">${pl.trackIds.length}</span>
-          </button>
-          <button type="button" class="pl-mini-act" data-rename="${pl.id}" title="Nomini o‘zgartirish">✎</button>
-          ${customPlaylists.length > 1 ? `<button type="button" class="pl-mini-act" data-rmpl="${pl.id}" title="O‘chirish">✕</button>` : ''}
-        </div>
-      `).join('');
-
-      wrap.querySelectorAll('[data-rename]').forEach(btn => {
-        btn.onclick = (e) => {
+        row.querySelector(".del").addEventListener("click", (e) => {
           e.stopPropagation();
-          const pl = customPlaylists.find(p => p.id === btn.dataset.rename);
-          if (!pl) return;
-          const nextName = prompt('Yangi nom:', pl.name);
-          if (nextName && nextName.trim()) {
-            pl.name = nextName.trim();
-            saveMeta();
-            renderPlaylistsNav();
-            if (currentFilter === pl.id) document.getElementById('playlistViewTitle').textContent = pl.name;
+          tracks = tracks.filter((item) => item.id !== trk.id);
+          if (currentTrackId === trk.id) {
+            currentTrackId = tracks[0] ? tracks[0].id : null;
           }
-        };
+          savePlayerState();
+          renderAll();
+          syncTrackMetadata();
+        });
+        listEl.appendChild(row);
       });
 
-      wrap.querySelectorAll('[data-rmpl]').forEach(btn => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const id = btn.dataset.rmpl;
-          customPlaylists = customPlaylists.filter(p => p.id !== id);
-          if (currentFilter === id) {
-            currentFilter = 'all';
-            document.getElementById('playlistViewTitle').textContent = 'Barcha qo‘shiqlar';
-          }
-          saveMeta();
-          renderPlaylistsNav();
-          renderPlaylist();
-        };
-      });
-
-      bindFilters();
+      document.getElementById("vizModeBadge").textContent =
+        vizMode === "circular" ? "Circular Spectrum" : "Equalizer Bars";
+      document.getElementById("modeCircularBtn").classList.toggle("active", vizMode === "circular");
+      document.getElementById("modeBarsBtn").classList.toggle("active", vizMode === "bars");
     }
 
-    function bindFilters() {
-      document.querySelectorAll('.nav-btn[data-filter]').forEach(btn => {
-        btn.onclick = () => {
-          document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          currentFilter = btn.dataset.filter;
-          document.getElementById('playlistViewTitle').textContent = btn.querySelectorAll('span')[1].textContent;
-          renderPlaylist();
-        };
-      });
+    function syncTrackMetadata(loadSrc = false) {
+      const trk = getCurrentTrack();
+      if (!trk) return;
+      document.getElementById("heroCover").src = trk.cover;
+      document.getElementById("heroTitle").textContent = trk.title;
+      document.getElementById("heroArtist").textContent = trk.artist;
+      document.getElementById("miniCover").src = trk.cover;
+      document.getElementById("miniTitle").textContent = trk.title;
+      document.getElementById("miniArtist").textContent = trk.artist;
+      if (loadSrc && audioEl.src !== trk.url) {
+        audioEl.src = trk.url;
+      }
     }
 
-    window.handleDeezerSearch = function (res) {
-      if (!res || !Array.isArray(res.data)) return;
-      res.data.forEach(x => {
-        if (x.preview) {
-          searchPool.push({
-            title: x.title,
-            artist: x.artist?.name || 'Deezer',
-            url: x.preview,
-            cover: x.album?.cover_medium || DEFAULT_TRACKS[0].cover,
-            duration: 30
-          });
+    // --- WEB AUDIO API ANALYSER ---
+    let audioCtx = null;
+    let analyser = null;
+    let freqData = null;
+    let sourceConnected = false;
+
+    function ensureAudioAnalyser() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      if (!analyser) {
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.82;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+      }
+      if (!sourceConnected) {
+        try {
+          const srcNode = audioCtx.createMediaElementSource(audioEl);
+          srcNode.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          sourceConnected = true;
+        } catch {
+          // Fallback if CORS blocks media element node
         }
-      });
-      paintSearchGrid();
-    };
-
-    function paintSearchGrid() {
-      const seen = new Set();
-      let filtered = searchPool.filter(item => {
-        const key = `${item.title.toLowerCase()}|${item.artist.toLowerCase()}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-
-      if (searchRegion === 'uz') {
-        filtered = filtered.filter(isLikelyUzbekTrack);
-      }
-
-      searchItems = filtered.slice(0, 18);
-      const panel = document.getElementById('onlineResultsPanel');
-      const grid = document.getElementById('onlineResultsGrid');
-      const titleEl = document.getElementById('onlineResultsTitle');
-
-      const label = searchRegion === 'uz' ? 'O‘zbekcha / UZ filtr' : 'Xalqaro API (30s preview)';
-      titleEl.textContent = `🌐 ${searchItems.length} ta natija (${label})`;
-      panel.classList.remove('hidden');
-
-      if (!searchItems.length) {
-        grid.innerHTML = `<div style="padding:10px;color:var(--text-secondary);font-size:12px;">Tanlangan filtr bo‘yicha natija topilmadi. "Barchasi" filtrini tanlab ko‘ring yoki YouTube’da qidiring.</div>`;
-        return;
-      }
-
-      grid.innerHTML = searchItems.map((it, idx) => `
-        <div class="online-item">
-          <img src="${it.cover}" alt="" />
-          <div class="online-item-info">
-            <strong>${esc(it.title)}</strong>
-            <span>${esc(it.artist)}</span>
-          </div>
-          <button type="button" data-add="${idx}">+ Qo‘sh</button>
-        </div>
-      `).join('');
-
-      grid.querySelectorAll('[data-add]').forEach(b => {
-        b.onclick = () => {
-          const item = searchItems[Number(b.dataset.add)];
-          if (!item) return;
-          tracks.unshift({ id: 'on-' + Date.now(), ...item, accent: 'rgba(125,211,252,0.28)' });
-          saveTracksList();
-          loadTrack(0, true);
-        };
-      });
-    }
-
-    function runSearch() {
-      clearTimeout(searchTimer);
-      const q = document.getElementById('globalSearchInput').value.trim();
-      searchQuery = q;
-      renderPlaylist();
-
-      if (searchRegion === 'library' || q.length < 2) {
-        document.getElementById('onlineResultsPanel').classList.add('hidden');
-        return;
-      }
-
-      const queryForApi = searchRegion === 'uz' ? `${q} uzbek` : q;
-      const token = ++searchToken;
-      searchTimer = setTimeout(() => {
-        if (token !== searchToken) return;
-        searchPool = [];
-
-        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(queryForApi)}&media=music&limit=25`)
-          .then(r => r.json())
-          .then(d => {
-            if (token !== searchToken || !d.results) return;
-            d.results.forEach(x => {
-              if (x.previewUrl) {
-                searchPool.push({
-                  title: x.trackName,
-                  artist: x.artistName,
-                  url: x.previewUrl,
-                  cover: (x.artworkUrl100 || '').replace('100x100', '600x600'),
-                  duration: 30
-                });
-              }
-            });
-            paintSearchGrid();
-          })
-          .catch(() => {});
-
-        const old = document.getElementById('dzJsonp');
-        if (old) old.remove();
-        const sc = document.createElement('script');
-        sc.id = 'dzJsonp';
-        sc.src = `https://api.deezer.com/search?q=${encodeURIComponent(queryForApi)}&limit=25&output=jsonp&callback=handleDeezerSearch`;
-        document.body.appendChild(sc);
-      }, 300);
-    }
-
-    document.getElementById('searchRegionFilter').onchange = function () {
-      searchRegion = this.value;
-      runSearch();
-    };
-
-    const dock = document.getElementById('playerDock');
-    let isDraggingDock = false, dockOffsetX = 0, dockOffsetY = 0;
-
-    function applyDockPosition(left, top) {
-      const maxX = Math.max(0, window.innerWidth - dock.offsetWidth);
-      const maxY = Math.max(0, window.innerHeight - dock.offsetHeight);
-      const clampedX = Math.max(0, Math.min(maxX, left));
-      const clampedY = Math.max(0, Math.min(maxY, top));
-      dock.classList.add('floating-dock');
-      dock.style.transform = 'none';
-      dock.style.left = `${clampedX}px`;
-      dock.style.top = `${clampedY}px`;
-      localStorage.setItem('aetheris_dock_pos', JSON.stringify({ left: clampedX, top: clampedY }));
-    }
-
-    function resetDockPosition() {
-      dock.classList.remove('floating-dock');
-      dock.style.left = '';
-      dock.style.top = '';
-      dock.style.transform = '';
-      localStorage.removeItem('aetheris_dock_pos');
-    }
-
-    dock.addEventListener('mousedown', (e) => {
-      if (e.target.closest('button, input, .progress-bar-wrap')) return;
-      isDraggingDock = true;
-      dock.classList.add('dragging-dock');
-      const rect = dock.getBoundingClientRect();
-      dockOffsetX = e.clientX - rect.left;
-      dockOffsetY = e.clientY - rect.top;
-    });
-
-    document.addEventListener('mousemove', (e) => {
-      if (!isDraggingDock) return;
-      applyDockPosition(e.clientX - dockOffsetX, e.clientY - dockOffsetY);
-    });
-
-    document.addEventListener('mouseup', () => {
-      if (!isDraggingDock) return;
-      isDraggingDock = false;
-      dock.classList.remove('dragging-dock');
-    });
-
-    dock.addEventListener('dblclick', (e) => {
-      if (e.target.closest('button, input, .progress-bar-wrap')) return;
-      resetDockPosition();
-    });
-
-    document.getElementById('resetDockPosBtn').onclick = resetDockPosition;
-
-    function toggleSceneryMode(forceState) {
-      if (typeof forceState === 'boolean') {
-        document.body.classList.toggle('scenery-only', forceState);
-      } else {
-        document.body.classList.toggle('scenery-only');
       }
     }
 
-    document.getElementById('sceneryModeBtn').onclick = () => toggleSceneryMode();
-    document.getElementById('exitSceneryBtn').onclick = () => toggleSceneryMode(false);
+    async function selectAndPlayTrack(id) {
+      const trk = tracks.find((t) => t.id === id);
+      if (!trk) return;
+      currentTrackId = trk.id;
+      savePlayerState();
+      syncTrackMetadata(true);
+      renderAll();
 
-    const vizCanvas = document.getElementById('visualizerCanvas');
-    const vizCtx = vizCanvas.getContext('2d');
-    function drawViz() {
-      requestAnimationFrame(drawViz);
-      const dpr = window.devicePixelRatio || 1;
-      const w = (vizCanvas.width = Math.max(1, vizCanvas.clientWidth * dpr));
-      const h = (vizCanvas.height = Math.max(1, vizCanvas.clientHeight * dpr));
-      vizCtx.clearRect(0, 0, w, h);
-
-      const real = playing && analyser && dataArray && !audioGraphCorsBlocked;
-      if (real) {
-        if (vizMode === 'wave') analyser.getByteTimeDomainData(dataArray);
-        else analyser.getByteFrequencyData(dataArray);
+      try {
+        ensureAudioAnalyser();
+        await audioEl.play();
+        isPlaying = true;
+        document.getElementById("playPauseBtn").textContent = "❚❚";
+      } catch {
+        isPlaying = false;
+        document.getElementById("playPauseBtn").textContent = "▶";
       }
+    }
 
-      const grad = vizCtx.createLinearGradient(0, h, w, 0);
-      grad.addColorStop(0, '#7dd3fc');
-      grad.addColorStop(0.55, '#e0f2fe');
-      grad.addColorStop(1, '#a78bfa');
-      const t = Date.now() * 0.004;
-
-      let energy = 0;
-      if (playing) {
-        if (real && dataArray.length) {
-          let sum = 0;
-          for (let k = 0; k < 24; k++) sum += dataArray[k] || 0;
-          energy = sum / (24 * 255);
-        } else {
-          energy = 0.25 + 0.2 * Math.sin(t * 2.1);
-        }
-        document.documentElement.style.setProperty('--ambient-scale', String((1 + energy * 0.06).toFixed(3)));
+    async function togglePlay() {
+      const trk = getCurrentTrack();
+      if (!trk) return;
+      if (!audioEl.src) {
+        audioEl.src = trk.url;
       }
-
-      if (vizMode === 'bars') {
-        const n = 48, step = w / n, bw = step * 0.62;
-        for (let i = 0; i < n; i++) {
-          const val = real ? (dataArray[i] || 0) / 255 : (playing ? 0.25 + 0.4 * Math.abs(Math.sin(t + i * 0.25)) : 0.05);
-          const bh = Math.max(3 * dpr, val * h * 0.9);
-          vizCtx.fillStyle = grad;
-          vizCtx.beginPath();
-          vizCtx.roundRect(i * step + (step - bw) / 2, h - bh, bw, bh, 3 * dpr);
-          vizCtx.fill();
-        }
-      } else if (vizMode === 'wave') {
-        vizCtx.lineWidth = 2.2 * dpr;
-        vizCtx.strokeStyle = grad;
-        vizCtx.beginPath();
-        for (let i = 0; i <= 70; i++) {
-          const x = (i / 70) * w;
-          const y = real ? ((dataArray[i] || 128) / 128) * (h / 2) : (playing ? h / 2 + Math.sin(t * 1.5 + i * 0.2) * h * 0.22 : h / 2);
-          if (i === 0) vizCtx.moveTo(x, y); else vizCtx.lineTo(x, y);
-        }
-        vizCtx.stroke();
-      } else if (vizMode === 'circle') {
-        const cx = w / 2, cy = h / 2, r = Math.min(cx, cy) * 0.42;
-        vizCtx.lineWidth = 2.2 * dpr; vizCtx.strokeStyle = grad;
-        for (let i = 0; i < 60; i++) {
-          const val = real ? (dataArray[i] || 0) / 255 : (playing ? 0.2 + 0.4 * Math.abs(Math.cos(t + i * 0.3)) : 0.05);
-          const ang = (i / 60) * Math.PI * 2;
-          vizCtx.beginPath();
-          vizCtx.moveTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
-          vizCtx.lineTo(cx + Math.cos(ang) * (r + val * r * 0.9), cy + Math.sin(ang) * (r + val * r * 0.9));
-          vizCtx.stroke();
+      if (!isPlaying) {
+        try {
+          ensureAudioAnalyser();
+          await audioEl.play();
+          isPlaying = true;
+          document.getElementById("playPauseBtn").textContent = "❚❚";
+        } catch {
+          isPlaying = false;
+          document.getElementById("playPauseBtn").textContent = "▶";
         }
       } else {
-        vizCtx.beginPath(); vizCtx.moveTo(0, h);
-        for (let i = 0; i <= 60; i++) {
-          const val = real ? (dataArray[i] || 0) / 255 : (playing ? 0.2 + 0.35 * Math.abs(Math.sin(t + i * 0.2)) : 0.04);
-          vizCtx.lineTo((i / 60) * w, h - val * h * 0.85);
-        }
-        vizCtx.lineTo(w, h); vizCtx.closePath();
-        vizCtx.fillStyle = 'rgba(125,211,252,0.22)'; vizCtx.fill();
-        vizCtx.strokeStyle = '#7dd3fc'; vizCtx.lineWidth = 2 * dpr; vizCtx.stroke();
+        audioEl.pause();
+        isPlaying = false;
+        document.getElementById("playPauseBtn").textContent = "▶";
       }
     }
 
-    const snowCanvas = document.getElementById('snowCanvas');
-    const snowCtx = snowCanvas.getContext('2d');
-    let flakes = [];
-    function initSnow() {
-      snowCanvas.width = window.innerWidth;
-      snowCanvas.height = window.innerHeight;
-      flakes = Array.from({ length: 240 }, () => ({
-        x: Math.random() * snowCanvas.width,
-        y: Math.random() * snowCanvas.height,
-        r: Math.random() * 2.6 + 1.1,
-        vy: Math.random() * 0.9 + 0.35,
-        vx: Math.random() * 0.5 - 0.25,
-        a: Math.random() * 0.55 + 0.35,
-        spark: Math.random() > 0.78
-      }));
-    }
-    function drawSnow() {
-      requestAnimationFrame(drawSnow);
-      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-      if (snowMode === 'off') return;
-      const isStorm = snowMode === 'storm';
-      const speedMult = isStorm ? 2.15 : 1.0;
-      const windDrift = isStorm ? 1.55 : 0.28;
-
-      for (const f of flakes) {
-        f.y += f.vy * speedMult;
-        f.x += (f.vx * speedMult) + windDrift + Math.sin(f.y * 0.012 + f.r) * (isStorm ? 0.75 : 0.28);
-        if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * (snowCanvas.width + 120) - 60; }
-        if (f.x > snowCanvas.width + 12) f.x = -6;
-        if (f.x < -12) f.x = snowCanvas.width + 6;
-
-        snowCtx.beginPath();
-        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        snowCtx.fillStyle = f.spark
-          ? `rgba(224, 242, 254, ${Math.min(1, f.a + 0.2)})`
-          : `rgba(241, 246, 252, ${f.a})`;
-        snowCtx.fill();
-      }
+    function stepTrack(delta) {
+      if (tracks.length === 0) return;
+      const idx = tracks.findIndex((t) => t.id === currentTrackId);
+      const nextIdx = (idx + delta + tracks.length) % tracks.length;
+      selectAndPlayTrack(tracks[nextIdx].id);
     }
 
-    function applySnowUI() {
-      document.getElementById('snowStatus').textContent = SNOW_LABELS[snowMode] || 'Sokin';
-      document.getElementById('snowToggleBtn').classList.toggle('active', snowMode !== 'off');
-      localStorage.setItem('aetheris_snow_mode', snowMode);
-    }
+    document.getElementById("playPauseBtn").addEventListener("click", togglePlay);
+    document.getElementById("prevBtn").addEventListener("click", () => stepTrack(-1));
+    document.getElementById("nextBtn").addEventListener("click", () => stepTrack(1));
 
-    document.getElementById('snowToggleBtn').onclick = () => {
-      const idx = SNOW_MODES.indexOf(snowMode);
-      snowMode = SNOW_MODES[(idx + 1) % SNOW_MODES.length];
-      applySnowUI();
-    };
-
-    document.getElementById('playPauseBtn').onclick = togglePlay;
-    document.getElementById('nextBtn').onclick = nextTrack;
-    document.getElementById('prevBtn').onclick = prevTrack;
-    document.getElementById('shuffleBtn').onclick = function () { isShuffle = !isShuffle; this.classList.toggle('active', isShuffle); };
-    document.getElementById('repeatBtn').onclick = function () {
-      const m = ['all', 'one', 'none'];
-      repeatMode = m[(m.indexOf(repeatMode) + 1) % 3];
-      this.textContent = repeatMode === 'one' ? '🔂' : '🔁';
-      this.classList.toggle('active', repeatMode !== 'none');
-    };
-
-    document.getElementById('progressWrap').onclick = (e) => {
-      if (!aud.duration) return;
-      const r = e.currentTarget.getBoundingClientRect();
-      aud.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * aud.duration;
-    };
-
-    aud.addEventListener('timeupdate', () => {
-      if (!aud.duration) return;
-      const p = (aud.currentTime / aud.duration) * 100;
-      document.getElementById('progressFill').style.width = `${p}%`;
-      document.getElementById('progressThumb').style.left = `${p}%`;
-      document.getElementById('currentTime').textContent = fmt(aud.currentTime);
-      document.getElementById('totalDuration').textContent = fmt(aud.duration);
-    });
-    aud.addEventListener('loadedmetadata', () => {
-      if (tracks[cur] && aud.duration) {
-        tracks[cur].duration = Math.floor(aud.duration);
-        saveTracksList();
-        renderPlaylist();
+    audioEl.addEventListener("timeupdate", () => {
+      const dur = audioEl.duration || 0;
+      const cur = audioEl.currentTime || 0;
+      document.getElementById("currentTimeText").textContent = formatTime(cur);
+      document.getElementById("durationTimeText").textContent = formatTime(dur);
+      if (dur > 0) {
+        document.getElementById("seekBar").value = (cur / dur) * 100;
       }
     });
-    aud.addEventListener('ended', nextTrack);
 
-    document.getElementById('volumeSlider').oninput = (e) => {
+    audioEl.addEventListener("ended", () => stepTrack(1));
+    audioEl.addEventListener("pause", () => {
+      isPlaying = false;
+      document.getElementById("playPauseBtn").textContent = "▶";
+    });
+    audioEl.addEventListener("play", () => {
+      isPlaying = true;
+      document.getElementById("playPauseBtn").textContent = "❚❚";
+    });
+
+    document.getElementById("seekBar").addEventListener("input", (e) => {
+      const dur = audioEl.duration || 0;
+      if (dur > 0) {
+        audioEl.currentTime = (parseFloat(e.target.value) / 100) * dur;
+      }
+    });
+
+    document.getElementById("volumeBar").addEventListener("input", (e) => {
       const v = parseFloat(e.target.value);
-      aud.volume = v;
-      document.getElementById('volPercent').textContent = `${Math.round(v * 100)}%`;
-      document.getElementById('muteBtn').textContent = v === 0 ? '🔇' : v < 0.5 ? '🔉' : '🔊';
-    };
-    document.getElementById('muteBtn').onclick = function () {
-      aud.muted = !aud.muted;
-      this.textContent = aud.muted ? '🔇' : '🔊';
-    };
+      audioEl.volume = v;
+      document.getElementById("volumePercentText").textContent = Math.round(v * 100) + "%";
+      savePlayerState();
+    });
 
-    document.getElementById('mp3Input').onchange = (e) => {
+    document.querySelectorAll(".nav-item[data-filter]").forEach((el) => {
+      el.addEventListener("click", () => {
+        activeFilter = el.dataset.filter;
+        document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
+        el.classList.add("active");
+        renderAll();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById("modeCircularBtn").addEventListener("click", () => {
+      vizMode = "circular";
+      savePlayerState();
+      renderAll();
+    });
+
+    document.getElementById("modeBarsBtn").addEventListener("click", () => {
+      vizMode = "bars";
+      savePlayerState();
+      renderAll();
+    });
+
+    document.getElementById("createPlaylistBtn").addEventListener("click", () => {
+      const name = prompt("Yangi pleylist nomi:");
+      if (!name || !name.trim()) return;
+      playlists.push({ id: "pl-" + Date.now(), name: name.trim() });
+      savePlayerState();
+      renderAll();
+    });
+
+    // MP3 local upload
+    document.getElementById("mp3FileInput").addEventListener("change", (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
-      files.forEach((f, idx) => {
-        const id = 'loc-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 5);
-        storeMP3InDB(id, f);
+      const targetPl = activeFilter.startsWith("pl-") ? activeFilter : playlists[0]?.id || "pl-winter";
+      files.forEach((f, i) => {
+        const cleanName = f.name.replace(/\.[^/.]+$/, "");
         tracks.unshift({
-          id,
-          title: f.name.replace(/\.[^/.]+$/, ''),
-          artist: 'Mahalliy MP3 fayl',
-          duration: 0,
+          id: "local-" + Date.now() + "-" + i,
+          title: cleanName,
+          artist: "Lokal Audio Fayl",
           url: URL.createObjectURL(f),
-          isLocalFile: true,
-          cover: DEFAULT_TRACKS[0].cover,
-          accent: 'rgba(167,139,250,0.28)'
+          cover: makeWinterCoverSvg(cleanName, "Local File", "#1d4ed8", "#9333ea"),
+          favorite: false,
+          playlistId: targetPl
         });
       });
-      saveTracksList();
-      loadTrack(0, true);
-    };
+      currentTrackId = tracks[0].id;
+      savePlayerState();
+      renderAll();
+      selectAndPlayTrack(currentTrackId);
+      e.target.value = "";
+    });
 
-    document.getElementById('exportDataBtn').onclick = () => {
-      const payload = {
-        app: 'Aetheris Audio — Winter Edition',
-        exportedAt: new Date().toISOString(),
-        favorites,
-        recentlyPlayed,
-        customPlaylists,
-        lyricsMap,
-        savedTracksMeta: JSON.parse(localStorage.getItem('aetheris_saved_tracks') || '[]'),
-        bgIndex,
-        snowMode,
-        speedIndex
+    // URL modal
+    const modalEl = document.getElementById("addUrlModal");
+    document.getElementById("openAddUrlBtn").addEventListener("click", () => {
+      modalEl.style.display = "flex";
+    });
+    document.getElementById("cancelUrlBtn").addEventListener("click", () => {
+      modalEl.style.display = "none";
+    });
+    document.getElementById("saveUrlTrackBtn").addEventListener("click", () => {
+      const title = document.getElementById("newTrackTitle").value.trim();
+      const artist = document.getElementById("newTrackArtist").value.trim() || "Noma’lum ijrochi";
+      const url = document.getElementById("newTrackUrl").value.trim();
+      if (!title || !url) return;
+      const targetPl = activeFilter.startsWith("pl-") ? activeFilter : playlists[0]?.id || "pl-winter";
+      const newTrk = {
+        id: "url-" + Date.now(),
+        title,
+        artist,
+        url,
+        cover: makeWinterCoverSvg(title, artist, "#0284c7", "#7e22ce"),
+        favorite: false,
+        playlistId: targetPl
       };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'aetheris-winter-backup.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    };
+      tracks.unshift(newTrk);
+      currentTrackId = newTrk.id;
+      savePlayerState();
+      renderAll();
+      syncTrackMetadata(true);
+      document.getElementById("newTrackTitle").value = "";
+      document.getElementById("newTrackArtist").value = "";
+      document.getElementById("newTrackUrl").value = "";
+      modalEl.style.display = "none";
+    });
 
-    document.getElementById('importJsonInput').onchange = (e) => {
+    // JSON Export / Import
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const payload = JSON.stringify({ tracks, playlists }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "aetheris-winter-playlist.json";
+      a.click();
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const data = JSON.parse(String(reader.result || '{}'));
-          if (Array.isArray(data.favorites)) favorites = data.favorites;
-          if (Array.isArray(data.recentlyPlayed)) recentlyPlayed = data.recentlyPlayed;
-          if (Array.isArray(data.customPlaylists) && data.customPlaylists.length) customPlaylists = data.customPlaylists;
-          if (data.lyricsMap && typeof data.lyricsMap === 'object') lyricsMap = data.lyricsMap;
-          if (Array.isArray(data.savedTracksMeta)) {
-            savedTracksMeta = data.savedTracksMeta;
-            localStorage.setItem('aetheris_saved_tracks', JSON.stringify(savedTracksMeta));
-          }
-          if (typeof data.bgIndex === 'number') applyBackground(data.bgIndex);
-          if (SNOW_MODES.includes(data.snowMode)) { snowMode = data.snowMode; applySnowUI(); }
-          if (typeof data.speedIndex === 'number' && data.speedIndex >= 0 && data.speedIndex < SPEEDS.length) {
-            speedIndex = data.speedIndex;
-            applySpeed();
-          }
-          saveMeta();
-          renderPlaylistsNav();
-          initStorageDB();
-          alert('Ma’lumotlar muvaffaqiyatli yuklandi!');
-        } catch (_) {
-          alert('JSON fayl formati noto‘g‘ri.');
-        }
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          if (Array.isArray(parsed.tracks)) tracks = parsed.tracks;
+          if (Array.isArray(parsed.playlists)) playlists = parsed.playlists;
+          if (tracks[0]) currentTrackId = tracks[0].id;
+          savePlayerState();
+          renderAll();
+          syncTrackMetadata(true);
+        } catch {}
       };
       reader.readAsText(file);
-      e.target.value = '';
-    };
-
-    const shortcutsModal = document.getElementById('shortcutsModal');
-    document.getElementById('shortcutsBtn').onclick = () => shortcutsModal.classList.remove('hidden');
-    document.getElementById('closeShortcutsModal').onclick = () => shortcutsModal.classList.add('hidden');
-
-    document.getElementById('globalSearchInput').oninput = runSearch;
-    document.getElementById('onlineSearchBtn').onclick = runSearch;
-    document.getElementById('closeOnlineResults').onclick = () => document.getElementById('onlineResultsPanel').classList.add('hidden');
-    document.getElementById('sortSelect').onchange = function () { sortMode = this.value; renderPlaylist(); };
-    document.getElementById('favCurrentBtn').onclick = () => { if (tracks[cur]) toggleFav(tracks[cur].id); };
-
-    document.getElementById('newPlaylistBtn').onclick = () => {
-      const name = prompt('Yangi pleylist nomi:');
-      if (name && name.trim()) {
-        customPlaylists.push({ id: 'pl-' + Date.now(), name: name.trim(), trackIds: [] });
-        saveMeta(); renderPlaylistsNav();
-      }
-    };
-
-    const urlModal = document.getElementById('urlModal');
-    document.getElementById('openUrlModalBtn').onclick = () => urlModal.classList.remove('hidden');
-    document.getElementById('cancelUrlModal').onclick = () => urlModal.classList.add('hidden');
-    document.getElementById('saveUrlTrack').onclick = () => {
-      const title = document.getElementById('customTrackTitle').value.trim();
-      const artist = document.getElementById('customTrackArtist').value.trim() || 'Noma’lum';
-      const url = document.getElementById('customTrackUrl').value.trim();
-      if (!title) return;
-      if (!url) {
-        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(title + ' ' + artist)}`, '_blank');
-        urlModal.classList.add('hidden');
-        return;
-      }
-      tracks.unshift({ id: 'url-' + Date.now(), title, artist, duration: 0, url, cover: DEFAULT_TRACKS[1].cover, accent: 'rgba(245,201,123,0.25)' });
-      saveTracksList();
-      loadTrack(0, true);
-      urlModal.classList.add('hidden');
-    };
-
-    document.querySelectorAll('.viz-mode-btn').forEach(b => {
-      b.onclick = () => {
-        document.querySelectorAll('.viz-mode-btn').forEach(x => x.classList.remove('active'));
-        b.classList.add('active'); vizMode = b.dataset.mode;
-      };
+      e.target.value = "";
     });
 
-    const drawer = document.getElementById('rightDrawer');
-    document.getElementById('eqToggleBtn').onclick = () => drawer.classList.toggle('hidden');
-    document.getElementById('lyricsToggleBtn').onclick = () => drawer.classList.toggle('hidden');
-    document.getElementById('closeDrawerBtn').onclick = () => drawer.classList.add('hidden');
-    ['eqBass', 'eqMid', 'eqTreble'].forEach(id => { document.getElementById(id).oninput = applyEQ; });
-    document.querySelectorAll('.preset-btn').forEach(b => {
-      b.onclick = () => {
-        document.querySelectorAll('.preset-btn').forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-        const map = { flat: [0,0,0], bass: [8,-1,2], winter: [3,1,7], vocal: [-2,6,3] };
-        const [bv, mv, tv] = map[b.dataset.preset] || [0,0,0];
-        document.getElementById('eqBass').value = bv;
-        document.getElementById('eqMid').value = mv;
-        document.getElementById('eqTreble').value = tv;
-        applyEQ();
-      };
-    });
+    // --- SNOWFALL ANIMATION (LIGHTWEIGHT FOR 1920x1080) ---
+    const snowCanvas = document.getElementById("snowCanvas");
+    const snowCtx = snowCanvas.getContext("2d");
+    let snowflakes = [];
 
-    document.getElementById('editLyricsBtn').onclick = function () {
-      const disp = document.getElementById('lyricsDisplay');
-      const ed = document.getElementById('lyricsEditor');
-      const editing = !ed.classList.contains('hidden');
-      if (editing) {
-        lyricsMap[tracks[cur].id] = ed.value;
-        saveMeta();
-        disp.textContent = ed.value || 'Matn kiritilmagan.';
-        ed.classList.add('hidden'); disp.classList.remove('hidden');
-        this.textContent = 'Tahrirlash';
-      } else {
-        disp.classList.add('hidden'); ed.classList.remove('hidden');
-        this.textContent = 'Saqlash';
+    function resizeCanvases() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      if (snowflakes.length === 0) {
+        snowflakes = Array.from({ length: 110 }, () => ({
+          x: Math.random() * snowCanvas.width,
+          y: Math.random() * snowCanvas.height,
+          r: 1.1 + Math.random() * 2.4,
+          vy: 0.45 + Math.random() * 1.1,
+          vx: -0.25 + Math.random() * 0.5,
+          alpha: 0.25 + Math.random() * 0.55
+        }));
       }
-    };
+      const box = document.getElementById("visualizerCanvas").parentElement;
+      const vizCanvas = document.getElementById("visualizerCanvas");
+      vizCanvas.width = box.clientWidth;
+      vizCanvas.height = box.clientHeight;
+    }
 
-    const tBtn = document.getElementById('sleepTimerBtn');
-    const tMenu = document.getElementById('timerMenu');
-    tBtn.onclick = () => tMenu.classList.toggle('open');
-    tMenu.querySelectorAll('button').forEach(b => {
-      b.onclick = () => {
-        const mins = Number(b.dataset.minutes);
-        clearInterval(sleepTimerId); tMenu.classList.remove('open');
-        if (!mins) { document.getElementById('timerLabel').textContent = 'Taymer'; tBtn.classList.remove('active'); return; }
-        sleepSecondsLeft = mins * 60; tBtn.classList.add('active');
-        sleepTimerId = setInterval(() => {
-          sleepSecondsLeft--;
-          document.getElementById('timerLabel').textContent = fmt(sleepSecondsLeft);
-          if (sleepSecondsLeft <= 0) {
-            clearInterval(sleepTimerId); aud.pause(); playing = false; syncPlayState();
-            document.getElementById('timerLabel').textContent = 'Taymer'; tBtn.classList.remove('active');
+    window.addEventListener("resize", resizeCanvases);
+    resizeCanvases();
+
+    // --- LIVE AUDIO VISUALIZER RENDERER ---
+    const vizCanvas = document.getElementById("visualizerCanvas");
+    const vizCtx = vizCanvas.getContext("2d");
+    const fakeBars = new Array(72).fill(0.08);
+
+    function drawVisualizer() {
+      const w = vizCanvas.width;
+      const h = vizCanvas.height;
+      vizCtx.clearRect(0, 0, w, h);
+
+      let hasRealAudio = false;
+      if (isPlaying && analyser && freqData) {
+        analyser.getByteFrequencyData(freqData);
+        hasRealAudio = freqData.some((v) => v > 4);
+      }
+
+      const bins = fakeBars.length;
+      for (let i = 0; i < bins; i++) {
+        let target = 0.06;
+        if (isPlaying) {
+          if (hasRealAudio && freqData) {
+            const idx = Math.min(freqData.length - 1, Math.floor((i / bins) * freqData.length * 0.75));
+            target = Math.max(0.08, freqData[idx] / 255);
+          } else {
+            const t = performance.now() * 0.004;
+            target = 0.25 + 0.45 * Math.abs(Math.sin(t + i * 0.22)) * Math.abs(Math.cos(t * 0.6 - i * 0.11));
           }
-        }, 1000);
-      };
-    });
-
-    document.getElementById('fullscreenBtn').onclick = () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.().catch(() => {});
-    };
-
-    document.addEventListener('keydown', (e) => {
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-      else if (e.code === 'ArrowRight') nextTrack();
-      else if (e.code === 'ArrowLeft') prevTrack();
-      else if (e.key.toLowerCase() === 'm') document.getElementById('muteBtn').click();
-      else if (e.key.toLowerCase() === 'r') resetDockPosition();
-      else if (e.code === 'Escape') {
-        toggleSceneryMode(false);
-        shortcutsModal.classList.add('hidden');
-        urlModal.classList.add('hidden');
+        }
+        // Smoothly decay to resting state when paused
+        const speed = isPlaying ? 0.24 : 0.1;
+        fakeBars[i] += (target - fakeBars[i]) * speed;
       }
-    });
 
-    function saveMeta() {
-      localStorage.setItem('aetheris_favs', JSON.stringify(favorites));
-      localStorage.setItem('aetheris_recent', JSON.stringify(recentlyPlayed));
-      localStorage.setItem('aetheris_playlists', JSON.stringify(customPlaylists));
-      localStorage.setItem('aetheris_lyrics', JSON.stringify(lyricsMap));
+      if (vizMode === "circular") {
+        const cx = w / 2;
+        const cy = h / 2;
+        const baseRadius = Math.min(w, h) * 0.22;
+
+        // Ambient frost/violet glow ring
+        const gradRing = vizCtx.createRadialGradient(cx, cy, baseRadius * 0.4, cx, cy, baseRadius * 1.85);
+        gradRing.addColorStop(0, "rgba(125, 211, 252, 0.14)");
+        gradRing.addColorStop(0.65, "rgba(168, 85, 247, 0.10)");
+        gradRing.addColorStop(1, "rgba(125, 211, 252, 0)");
+        vizCtx.fillStyle = gradRing;
+        vizCtx.beginPath();
+        vizCtx.arc(cx, cy, baseRadius * 1.85, 0, Math.PI * 2);
+        vizCtx.fill();
+
+        for (let i = 0; i < bins; i++) {
+          const angle = (i / bins) * Math.PI * 2 - Math.PI / 2;
+          const amp = fakeBars[i];
+          const len = 10 + amp * Math.min(w, h) * 0.22;
+          const x1 = cx + Math.cos(angle) * baseRadius;
+          const y1 = cy + Math.sin(angle) * baseRadius;
+          const x2 = cx + Math.cos(angle) * (baseRadius + len);
+          const y2 = cy + Math.sin(angle) * (baseRadius + len);
+
+          const strokeGrad = vizCtx.createLinearGradient(x1, y1, x2, y2);
+          strokeGrad.addColorStop(0, "#e0f2fe");
+          strokeGrad.addColorStop(0.55, "#38bdf8");
+          strokeGrad.addColorStop(1, "#c084fc");
+
+          vizCtx.strokeStyle = strokeGrad;
+          vizCtx.lineWidth = Math.max(3, (Math.PI * 2 * baseRadius) / bins * 0.58);
+          vizCtx.lineCap = "round";
+          vizCtx.beginPath();
+          vizCtx.moveTo(x1, y1);
+          vizCtx.lineTo(x2, y2);
+          vizCtx.stroke();
+        }
+      } else {
+        // Equalizer Bars mode
+        const barCount = 64;
+        const marginX = w * 0.06;
+        const usableW = w - marginX * 2;
+        const slotW = usableW / barCount;
+        const barW = Math.max(4, slotW * 0.58);
+        const maxBarH = h * 0.68;
+        const baseY = h * 0.84;
+
+        for (let i = 0; i < barCount; i++) {
+          const sampleIdx = Math.floor((i / barCount) * bins);
+          const amp = fakeBars[sampleIdx];
+          const barH = Math.max(8, amp * maxBarH);
+          const x = marginX + i * slotW + (slotW - barW) / 2;
+          const y = baseY - barH;
+
+          const barGrad = vizCtx.createLinearGradient(x, baseY, x, y);
+          barGrad.addColorStop(0, "#38bdf8");
+          barGrad.addColorStop(0.6, "#e0f2fe");
+          barGrad.addColorStop(1, "#c084fc");
+
+          vizCtx.fillStyle = barGrad;
+          vizCtx.beginPath();
+          vizCtx.roundRect(x, y, barW, barH, 6);
+          vizCtx.fill();
+        }
+      }
     }
 
-    function fmt(s) {
-      if (!s || isNaN(s)) return '0:00';
-      const m = Math.floor(s / 60), sc = Math.floor(s % 60);
-      return `${m}:${sc < 10 ? '0' : ''}${sc}`;
+    function animateFrame() {
+      // Snow
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      for (const f of snowflakes) {
+        f.x += f.vx;
+        f.y += f.vy;
+        if (f.y > snowCanvas.height + 10) {
+          f.y = -10;
+          f.x = Math.random() * snowCanvas.width;
+        }
+        if (f.x < -10) f.x = snowCanvas.width + 10;
+        if (f.x > snowCanvas.width + 10) f.x = -10;
+
+        snowCtx.fillStyle = `rgba(240, 249, 255, ${f.alpha})`;
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        snowCtx.fill();
+      }
+
+      drawVisualizer();
+      requestAnimationFrame(animateFrame);
     }
 
-    function esc(str) {
-      return String(str || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-    }
-
-    window.addEventListener('resize', () => {
-      initSnow();
-      const pos = JSON.parse(localStorage.getItem('aetheris_dock_pos') || 'null');
-      if (pos) applyDockPosition(pos.left, pos.top);
-    });
-
-    applyBackground(bgIndex);
-    applySnowUI();
-    applySpeed();
-    initSnow();
-    drawSnow();
-    drawViz();
-    renderPlaylistsNav();
-    initStorageDB();
-
-    const initialDockPos = JSON.parse(localStorage.getItem('aetheris_dock_pos') || 'null');
-    if (initialDockPos) applyDockPosition(initialDockPos.left, initialDockPos.top);
+    renderAll();
+    syncTrackMetadata(true);
+    requestAnimationFrame(animateFrame);
   </script>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-  import {
-    getAuth,
-    onAuthStateChanged,
-    createUserWithEmailAndPassword,
-    signInWithEmailAndPassword,
-    signOut
-  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-  import {
-    initializeFirestore,
-    doc,
-    setDoc,
-    getDoc,
-    serverTimestamp
-  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <!-- FIREBASE AUTH (LOGIN/PAROL ONLY, NO GOOGLE BUTTON) + FULL FIRESTORE REST SYNC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyA8LikRldB9-cXEytQ3mln9cwN7sWtDz5c",
-    authDomain: "musiqa-player.firebaseapp.com",
-    projectId: "musiqa-player",
-    storageBucket: "musiqa-player.firebasestorage.app",
-    messagingSenderId: "345258484825",
-    appId: "1:345258484825:web:0bd14a9e5bd6522655fd48"
-  };
+    const firebaseConfig = {
+      apiKey: "AIzaSyA8LikRldB9-cXEytQ3mln9cwN7sWtDz5c",
+      authDomain: "musiqa-player.firebaseapp.com",
+      projectId: "musiqa-player",
+      storageBucket: "musiqa-player.firebasestorage.app",
+      messagingSenderId: "345258484825",
+      appId: "1:345258484825:web:0bd14a9e5bd6522655fd48"
+    };
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  // Tarmoq/brauzer bloklamasligi uchun Long Polling majburiy yoqildi
-  const db = initializeFirestore(app, {
-    experimentalForceLongPolling: true,
-    useFetchStreams: false
-  });
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
 
-  function toAuthEmail(loginOrEmail) {
-    const val = (loginOrEmail || "").trim().toLowerCase();
-    if (!val) return "";
-    return val.includes("@") ? val : `${val}@aetheris.local`;
-  }
-
-  function translateAuthError(err, passwordVal = "") {
-    if (passwordVal.length > 0 && passwordVal.length < 6) {
-      return `Parol kamida 6 ta belgidan iborat bo‘lishi kerak (siz ${passwordVal.length} ta belgi kiritdingiz).`;
+    function toAuthEmail(loginOrEmail) {
+      const val = (loginOrEmail || "").trim().toLowerCase();
+      if (!val) return "";
+      return val.includes("@") ? val : `${val}@aetheris.local`;
     }
-    const code = err?.code || "";
-    switch (code) {
-      case "auth/weak-password":
-        return "Parol juda kuchsiz: kamida 6 ta belgidan iborat parol kiriting.";
-      case "auth/email-already-in-use":
-        return "Bu login yoki email allaqachon ro‘yxatdan o‘tgan. «Kirish» bo‘limidan kiring.";
-      case "auth/invalid-email":
-        return "Login yoki email formati noto‘g‘ri.";
-      case "auth/user-not-found":
-      case "auth/invalid-credential":
-        return "Login/email yoki parol noto‘g‘ri.";
-      case "auth/wrong-password":
-        return "Parol noto‘g‘ri kiritildi.";
-      case "auth/network-request-failed":
-        return "Internet aloqasida xatolik yuz berdi. Tarmoqni tekshiring.";
-      default:
-        return err?.message || "Noma’lum xatolik yuz berdi.";
-    }
-  }
 
-  function collectPlayerStorage() {
-    const data = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key || key.startsWith("firebase:")) continue;
-      data[key] = localStorage.getItem(key);
-    }
-    return data;
-  }
-
-  function applyPlayerStorage(cloudData) {
-    if (!cloudData || typeof cloudData !== "object") return false;
-    const keys = Object.keys(cloudData);
-    if (keys.length === 0) return false;
-
-    const currentKeys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && !k.startsWith("firebase:")) currentKeys.push(k);
-    }
-    currentKeys.forEach((k) => localStorage.removeItem(k));
-
-    keys.forEach((k) => {
-      if (typeof cloudData[k] === "string") {
-        localStorage.setItem(k, cloudData[k]);
+    function translateAuthError(err, passwordVal = "") {
+      if (passwordVal.length > 0 && passwordVal.length < 6) {
+        return `Parol kamida 6 ta belgidan iborat bo‘lishi kerak (siz ${passwordVal.length} ta belgi kiritdingiz).`;
       }
-    });
-    return true;
-  }
-
-  let isApplyingRemote = false;
-
-  async function syncToCloud(uid) {
-    if (!uid || isApplyingRemote) return;
-    const statusEl = document.getElementById("cloudSyncStatus");
-    if (statusEl) {
-      statusEl.textContent = "Saqlanmoqda...";
-      statusEl.style.color = "#93c5fd";
+      const code = err?.code || "";
+      switch (code) {
+        case "auth/weak-password":
+          return "Parol juda kuchsiz: kamida 6 ta belgidan iborat parol kiriting.";
+        case "auth/email-already-in-use":
+          return "Bu login yoki email allaqachon ro‘yxatdan o‘tgan. «Kirish» bo‘limidan kiring.";
+        case "auth/invalid-email":
+          return "Login yoki email formati noto‘g‘ri.";
+        case "auth/user-not-found":
+        case "auth/invalid-credential":
+          return "Login/email yoki parol noto‘g‘ri.";
+        case "auth/wrong-password":
+          return "Parol noto‘g‘ri kiritildi.";
+        case "auth/network-request-failed":
+          return "Internet aloqasida xatolik yuz berdi. Tarmoqni tekshiring.";
+        default:
+          return err?.message || "Noma’lum xatolik yuz berdi.";
+      }
     }
-    try {
-      const payload = collectPlayerStorage();
-      await setDoc(doc(db, "userPlayers", uid), {
-        storageData: payload,
-        updatedAt: serverTimestamp()
+
+    function collectPlayerStorage() {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || key.startsWith("firebase:")) continue;
+        data[key] = localStorage.getItem(key);
+      }
+      return data;
+    }
+
+    function applyPlayerStorage(cloudData) {
+      if (!cloudData || typeof cloudData !== "object") return false;
+      const keys = Object.keys(cloudData);
+      if (keys.length === 0) return false;
+
+      const currentKeys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && !k.startsWith("firebase:")) currentKeys.push(k);
+      }
+      currentKeys.forEach((k) => localStorage.removeItem(k));
+
+      keys.forEach((k) => {
+        if (typeof cloudData[k] === "string") {
+          localStorage.setItem(k, cloudData[k]);
+        }
       });
-      if (statusEl) {
-        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        statusEl.textContent = `Barcha qo‘shiqlar saqlandi (${now})`;
-        statusEl.style.color = "#86efac";
-      }
-    } catch (err) {
-      if (statusEl) {
-        statusEl.textContent = "Saqlashda xatolik: " + (err?.message || "");
-        statusEl.style.color = "#fca5a5";
-      }
+      return true;
     }
-  }
 
-  async function loadFromCloud(uid, manualClick = false) {
-    const statusEl = document.getElementById("cloudSyncStatus");
-    if (statusEl && manualClick) {
-      statusEl.textContent = "Bulutdan qidirilmoqda...";
-      statusEl.style.color = "#93c5fd";
+    function firestoreDocUrl(uid) {
+      return `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/userPlayers/${encodeURIComponent(uid)}`;
     }
-    try {
-      const snap = await getDoc(doc(db, "userPlayers", uid));
-      if (!snap.exists()) {
-        if (manualClick) {
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    let isApplyingRemote = false;
+
+    async function syncToCloud(user) {
+      const activeUser = user || auth.currentUser;
+      if (!activeUser || isApplyingRemote) return;
+      const statusEl = document.getElementById("cloudSyncStatus");
+      const saveBtn = document.getElementById("cloudSaveAllBtn");
+
+      if (saveBtn) saveBtn.disabled = true;
+      if (statusEl) {
+        statusEl.textContent = "Saqlanmoqda...";
+        statusEl.style.color = "#93c5fd";
+      }
+
+      try {
+        const idToken = await activeUser.getIdToken();
+        const payload = collectPlayerStorage();
+        const body = {
+          fields: {
+            storageJson: { stringValue: JSON.stringify(payload) },
+            updatedAt: { stringValue: new Date().toISOString() }
+          }
+        };
+
+        const res = await fetchWithTimeout(
+          `${firestoreDocUrl(activeUser.uid)}?updateMask.fieldPath=storageJson&updateMask.fieldPath=updatedAt`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${idToken}`
+            },
+            body: JSON.stringify(body)
+          },
+          10000
+        );
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+        }
+
+        if (statusEl) {
+          const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          statusEl.textContent = `Barcha qo‘shiqlar saqlandi (${now})`;
+          statusEl.style.color = "#86efac";
+        }
+      } catch (err) {
+        const msg = err?.name === "AbortError"
+          ? "Server 10 soniyada javob bermadi (tarmoqni tekshiring)."
+          : (err?.message || "Saqlashda xatolik");
+        if (statusEl) {
+          statusEl.textContent = msg;
+          statusEl.style.color = "#fca5a5";
+        }
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    }
+
+    async function loadFromCloud(user, manualClick = false) {
+      const activeUser = user || auth.currentUser;
+      if (!activeUser) return;
+      const statusEl = document.getElementById("cloudSyncStatus");
+      const restoreBtn = document.getElementById("cloudRestoreAllBtn");
+
+      if (restoreBtn && manualClick) restoreBtn.disabled = true;
+      if (statusEl && manualClick) {
+        statusEl.textContent = "Bulutdan yuklanmoqda...";
+        statusEl.style.color = "#93c5fd";
+      }
+
+      try {
+        const idToken = await activeUser.getIdToken();
+        const res = await fetchWithTimeout(
+          firestoreDocUrl(activeUser.uid),
+          {
+            method: "GET",
+            headers: {
+              "Authorization": `Bearer ${idToken}`
+            }
+          },
+          10000
+        );
+
+        if (res.status === 404) {
+          if (manualClick) {
+            if (statusEl) {
+              statusEl.textContent = "Bulutda hali saqlangan qo‘shiq yo‘q.";
+              statusEl.style.color = "#fde047";
+            }
+            return;
+          }
+          await syncToCloud(activeUser);
+          return;
+        }
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+        }
+
+        const docJson = await res.json();
+        const rawStr = docJson?.fields?.storageJson?.stringValue || "{}";
+        const remoteStorage = JSON.parse(rawStr);
+
+        if (!remoteStorage || Object.keys(remoteStorage).length === 0) {
           if (statusEl) {
-            statusEl.textContent = "Bulutda hali saqlangan qo‘shiq yo‘q. Avval «Saqlash»ni bosing.";
+            statusEl.textContent = "Bulutdagi ma'lumot bo‘sh.";
             statusEl.style.color = "#fde047";
           }
           return;
         }
-        await syncToCloud(uid);
-        return;
-      }
 
-      const remoteStorage = snap.data()?.storageData || {};
-      if (Object.keys(remoteStorage).length === 0) {
-        if (statusEl) {
-          statusEl.textContent = "Bulutdagi ma'lumot bo‘sh ekan.";
-          statusEl.style.color = "#fde047";
-        }
-        return;
-      }
+        const localJson = JSON.stringify(collectPlayerStorage());
+        const remoteJson = JSON.stringify(remoteStorage);
 
-      const localJson = JSON.stringify(collectPlayerStorage());
-      const remoteJson = JSON.stringify(remoteStorage);
-
-      if (manualClick || localJson !== remoteJson) {
-        isApplyingRemote = true;
-        applyPlayerStorage(remoteStorage);
-        location.reload();
-        return;
-      }
-
-      if (statusEl) {
-        statusEl.textContent = "Barcha qo‘shiqlar bulut bilan sinxronlangan";
-        statusEl.style.color = "#86efac";
-      }
-    } catch (err) {
-      if (statusEl) {
-        statusEl.textContent = "Yuklashda xatolik: " + (err?.message || "");
-        statusEl.style.color = "#fca5a5";
-      }
-    }
-  }
-
-  const origSetItem = localStorage.setItem.bind(localStorage);
-  let saveTimer = null;
-  localStorage.setItem = function (key, value) {
-    origSetItem(key, value);
-    if (!isApplyingRemote && auth.currentUser && key && !key.startsWith("firebase:")) {
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => syncToCloud(auth.currentUser.uid), 800);
-    }
-  };
-
-  const panel = document.createElement("div");
-  panel.id = "cloudAccountPanel";
-  panel.style.cssText = `
-    position: fixed;
-    right: 16px;
-    bottom: 64px;
-    z-index: 99999;
-    background: rgba(15, 23, 42, 0.96);
-    color: #f8fafc;
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    border-radius: 14px;
-    padding: 14px;
-    width: 310px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    font-family: system-ui, -apple-system, sans-serif;
-    font-size: 13px;
-    display: none;
-  `;
-
-  panel.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong>Akkaunt va Pleylist sinxronizatsiyasi</strong>
-      <button id="cloudCloseBtn" type="button" style="background:none; border:none; color:#94a3b8; font-size:16px; cursor:pointer;">✕</button>
-    </div>
-
-    <div id="cloudAuthForm">
-      <div style="font-size:12px; color:#94a3b8; margin-bottom:10px; line-height:1.4;">
-        Akkaunt ochsangiz, pleyerdagi barcha qo‘shiqlar saqlanadi. Boshqa telefon yoki kompyuterdan kirganda hammasi tiklanadi.
-      </div>
-      <div style="display:flex; gap:6px; margin-bottom:10px;">
-        <button id="tabLoginBtn" type="button" style="flex:1; padding:6px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#f8fafc; cursor:pointer;">Kirish</button>
-        <button id="tabRegisterBtn" type="button" style="flex:1; padding:6px; border-radius:8px; border:1px solid #2563eb; background:#2563eb; color:#fff; cursor:pointer;">Akkaunt ochish</button>
-      </div>
-
-      <div id="cloudErrorBox" style="display:none; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#fecaca; padding:8px; border-radius:8px; margin-bottom:8px; font-size:12px; line-height:1.4;"></div>
-
-      <input id="cloudLoginInput" type="text" autocomplete="off" placeholder="Login yoki email" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:8px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc;" />
-      <input id="cloudPasswordInput" type="password" autocomplete="new-password" placeholder="Parol (kamida 6 ta belgi)" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:8px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc;" />
-      <input id="cloudPasswordConfirmInput" type="password" autocomplete="new-password" placeholder="Parolni 2-marta tasdiqlang" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc;" />
-
-      <button id="cloudSubmitBtn" type="button" style="width:100%; padding:9px; border-radius:8px; border:none; background:#2563eb; color:#fff; font-weight:600; cursor:pointer;">Parolni tasdiqlab akkaunt ochish</button>
-    </div>
-
-    <div id="cloudUserSection" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-        <div>
-          <div id="cloudUserEmail" style="font-weight:600; color:#f8fafc; word-break:break-all;"></div>
-          <div id="cloudSyncStatus" style="font-size:11px; color:#86efac; margin-top:2px;">Ulanmoqda...</div>
-        </div>
-        <button id="cloudLogoutBtn" type="button" style="padding:6px 10px; border-radius:8px; border:1px solid #ef4444; background:rgba(239,68,68,0.15); color:#fca5a5; cursor:pointer;">Chiqish</button>
-      </div>
-
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        <button id="cloudSaveAllBtn" type="button" style="width:100%; padding:9px; border-radius:8px; border:none; background:#16a34a; color:#fff; font-weight:600; cursor:pointer;">Hozirgi barcha qo‘shiqlarni saqlash</button>
-        <button id="cloudRestoreAllBtn" type="button" style="width:100%; padding:8px; border-radius:8px; border:1px solid #3b82f6; background:rgba(37,99,235,0.18); color:#bfdbfe; font-weight:500; cursor:pointer;">Bulutdan qo‘shiqlarni yuklab olish</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(panel);
-
-  const badge = document.createElement("div");
-  badge.id = "cloudAccountBadge";
-  badge.style.cssText = `
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    z-index: 99999;
-    background: rgba(15, 23, 42, 0.92);
-    color: #f8fafc;
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-family: system-ui, -apple-system, sans-serif;
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  `;
-  badge.innerHTML = `
-    <span id="cloudBadgeText">Mehmon (saqlanmaydi)</span>
-    <button id="cloudOpenBtn" type="button" style="background:#2563eb; color:#fff; border:none; border-radius:999px; padding:4px 10px; font-size:12px; cursor:pointer;">Kirish / Akkaunt</button>
-  `;
-  document.body.appendChild(badge);
-
-  let mode = "register";
-  const authForm = document.getElementById("cloudAuthForm");
-  const userSection = document.getElementById("cloudUserSection");
-  const errorBox = document.getElementById("cloudErrorBox");
-  const loginInput = document.getElementById("cloudLoginInput");
-  const passInput = document.getElementById("cloudPasswordInput");
-  const passConfirmInput = document.getElementById("cloudPasswordConfirmInput");
-  const submitBtn = document.getElementById("cloudSubmitBtn");
-  const tabLoginBtn = document.getElementById("tabLoginBtn");
-  const tabRegisterBtn = document.getElementById("tabRegisterBtn");
-
-  function showError(msg) {
-    errorBox.textContent = msg;
-    errorBox.style.display = "block";
-  }
-
-  function clearError() {
-    errorBox.textContent = "";
-    errorBox.style.display = "none";
-  }
-
-  function setMode(newMode) {
-    mode = newMode;
-    clearError();
-    if (mode === "register") {
-      tabRegisterBtn.style.background = "#2563eb";
-      tabRegisterBtn.style.borderColor = "#2563eb";
-      tabLoginBtn.style.background = "#1e293b";
-      tabLoginBtn.style.borderColor = "#334155";
-      passConfirmInput.style.display = "block";
-      submitBtn.textContent = "Parolni tasdiqlab akkaunt ochish";
-    } else {
-      tabLoginBtn.style.background = "#2563eb";
-      tabLoginBtn.style.borderColor = "#2563eb";
-      tabRegisterBtn.style.background = "#1e293b";
-      tabRegisterBtn.style.borderColor = "#334155";
-      passConfirmInput.style.display = "none";
-      submitBtn.textContent = "Kirish";
-    }
-  }
-
-  document.getElementById("cloudOpenBtn").addEventListener("click", () => {
-    panel.style.display = panel.style.display === "none" ? "block" : "none";
-  });
-  document.getElementById("cloudCloseBtn").addEventListener("click", () => {
-    panel.style.display = "none";
-  });
-  tabLoginBtn.addEventListener("click", () => setMode("login"));
-  tabRegisterBtn.addEventListener("click", () => setMode("register"));
-
-  submitBtn.addEventListener("click", async () => {
-    clearError();
-    const email = toAuthEmail(loginInput.value);
-    const pass = passInput.value;
-    const pass2 = passConfirmInput.value;
-
-    if (!email) {
-      showError("Iltimos, login yoki email kiriting.");
-      return;
-    }
-    if (!pass) {
-      showError("Iltimos, parol kiriting (kamida 6 ta belgi).");
-      return;
-    }
-    if (pass.length < 6) {
-      showError(`Parol kamida 6 ta belgidan iborat bo‘lishi kerak (siz ${pass.length} ta belgi kiritdingiz).`);
-      return;
-    }
-
-    submitBtn.disabled = true;
-    const oldText = submitBtn.textContent;
-    submitBtn.textContent = "Kuting...";
-
-    try {
-      if (mode === "register") {
-        if (pass !== pass2) {
-          showError("Parollar bir xil emas! Ikkala maydonga ham bir xil parol kiriting.");
+        if (manualClick || localJson !== remoteJson) {
+          isApplyingRemote = true;
+          applyPlayerStorage(remoteStorage);
+          location.reload();
           return;
         }
-        const cred = await createUserWithEmailAndPassword(auth, email, pass);
-        await syncToCloud(cred.user.uid);
-      } else {
-        const cred = await signInWithEmailAndPassword(auth, email, pass);
-        await loadFromCloud(cred.user.uid, true);
+
+        if (statusEl) {
+          statusEl.textContent = "Barcha qo‘shiqlar bulut bilan sinxronlangan";
+          statusEl.style.color = "#86efac";
+        }
+      } catch (err) {
+        const msg = err?.name === "AbortError"
+          ? "Server 10 soniyada javob bermadi."
+          : (err?.message || "Yuklashda xatolik");
+        if (statusEl) {
+          statusEl.textContent = msg;
+          statusEl.style.color = "#fca5a5";
+        }
+      } finally {
+        if (restoreBtn && manualClick) restoreBtn.disabled = false;
       }
-      passInput.value = "";
-      passConfirmInput.value = "";
-    } catch (err) {
-      showError(translateAuthError(err, pass));
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = oldText;
     }
-  });
 
-  document.getElementById("cloudSaveAllBtn").addEventListener("click", async () => {
-    if (!auth.currentUser) return;
-    await syncToCloud(auth.currentUser.uid);
-  });
+    const origSetItem = localStorage.setItem.bind(localStorage);
+    let saveTimer = null;
+    localStorage.setItem = function (key, value) {
+      origSetItem(key, value);
+      if (!isApplyingRemote && auth.currentUser && key && !key.startsWith("firebase:")) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => syncToCloud(auth.currentUser), 1000);
+      }
+    };
 
-  document.getElementById("cloudRestoreAllBtn").addEventListener("click", async () => {
-    if (!auth.currentUser) return;
-    await loadFromCloud(auth.currentUser.uid, true);
-  });
+    const panel = document.createElement("div");
+    panel.id = "cloudAccountPanel";
+    panel.style.cssText = `
+      position: fixed;
+      right: 24px;
+      bottom: 118px;
+      z-index: 99999;
+      background: rgba(11, 20, 38, 0.94);
+      backdrop-filter: blur(18px);
+      color: #f8fafc;
+      border: 1px solid rgba(186, 230, 253, 0.26);
+      border-radius: 16px;
+      padding: 16px;
+      width: 320px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      display: none;
+    `;
 
-  document.getElementById("cloudLogoutBtn").addEventListener("click", async () => {
-    await signOut(auth);
-  });
+    panel.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong>Akkaunt va Pleylist sinxronizatsiyasi</strong>
+        <button id="cloudCloseBtn" type="button" style="background:none; border:none; color:#94a3b8; font-size:16px; cursor:pointer;">✕</button>
+      </div>
 
-  onAuthStateChanged(auth, async (user) => {
-    if (user) {
-      const shortName = (user.email || "").replace("@aetheris.local", "");
-      document.getElementById("cloudBadgeText").textContent = shortName || "Akkaunt";
-      document.getElementById("cloudOpenBtn").textContent = "Pleylist sinxron";
-      authForm.style.display = "none";
-      userSection.style.display = "block";
-      document.getElementById("cloudUserEmail").textContent = shortName || "Foydalanuvchi";
-      await loadFromCloud(user.uid, false);
-    } else {
-      document.getElementById("cloudBadgeText").textContent = "Mehmon (saqlanmaydi)";
-      document.getElementById("cloudOpenBtn").textContent = "Kirish / Akkaunt";
-      authForm.style.display = "block";
-      userSection.style.display = "none";
-      setMode("register");
+      <div id="cloudAuthForm">
+        <div style="font-size:12px; color:#94a3b8; margin-bottom:10px; line-height:1.4;">
+          Akkaunt ochsangiz, pleyerdagi barcha qo‘shiqlar saqlanadi. Boshqa telefon yoki kompyuterdan kirganda hammasi tiklanadi.
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button id="tabLoginBtn" type="button" style="flex:1; padding:6px; border-radius:8px; border:1px solid #334155; background:#1e293b; color:#f8fafc; cursor:pointer;">Kirish</button>
+          <button id="tabRegisterBtn" type="button" style="flex:1; padding:6px; border-radius:8px; border:1px solid #38bdf8; background:#0284c7; color:#fff; cursor:pointer;">Akkaunt ochish</button>
+        </div>
+
+        <div id="cloudErrorBox" style="display:none; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#fecaca; padding:8px; border-radius:8px; margin-bottom:8px; font-size:12px; line-height:1.4;"></div>
+
+        <input id="cloudLoginInput" type="text" autocomplete="off" placeholder="Login yoki email" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:8px; border-radius:8px; border:1px solid #334155; background:#071021; color:#f8fafc;" />
+        <input id="cloudPasswordInput" type="password" autocomplete="new-password" placeholder="Parol (kamida 6 ta belgi)" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:8px; border-radius:8px; border:1px solid #334155; background:#071021; color:#f8fafc;" />
+        <input id="cloudPasswordConfirmInput" type="password" autocomplete="new-password" placeholder="Parolni 2-marta tasdiqlang" style="width:100%; box-sizing:border-box; padding:8px 10px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#071021; color:#f8fafc;" />
+
+        <button id="cloudSubmitBtn" type="button" style="width:100%; padding:9px; border-radius:8px; border:none; background:linear-gradient(135deg,#38bdf8,#a855f7); color:#fff; font-weight:600; cursor:pointer;">Parolni tasdiqlab akkaunt ochish</button>
+      </div>
+
+      <div id="cloudUserSection" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <div>
+            <div id="cloudUserEmail" style="font-weight:600; color:#f8fafc; word-break:break-all;"></div>
+            <div id="cloudSyncStatus" style="font-size:11px; color:#86efac; margin-top:2px;">Tayyor</div>
+          </div>
+          <button id="cloudLogoutBtn" type="button" style="padding:6px 10px; border-radius:8px; border:1px solid #ef4444; background:rgba(239,68,68,0.15); color:#fca5a5; cursor:pointer;">Chiqish</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button id="cloudSaveAllBtn" type="button" style="width:100%; padding:9px; border-radius:8px; border:none; background:#16a34a; color:#fff; font-weight:600; cursor:pointer;">Hozirgi barcha qo‘shiqlarni saqlash</button>
+          <button id="cloudRestoreAllBtn" type="button" style="width:100%; padding:8px; border-radius:8px; border:1px solid #38bdf8; background:rgba(56,189,248,0.16); color:#e0f2fe; font-weight:500; cursor:pointer;">Bulutdan qo‘shiqlarni yuklab olish</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(panel);
+
+    const badge = document.createElement("div");
+    badge.id = "cloudAccountBadge";
+    badge.style.cssText = `
+      position: fixed;
+      right: 24px;
+      bottom: 112px;
+      z-index: 99998;
+      background: rgba(11, 20, 38, 0.88);
+      backdrop-filter: blur(14px);
+      color: #f8fafc;
+      border: 1px solid rgba(186, 230, 253, 0.24);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    `;
+    badge.innerHTML = `
+      <span id="cloudBadgeText">Mehmon (saqlanmaydi)</span>
+      <button id="cloudOpenBtn" type="button" style="background:linear-gradient(135deg,#38bdf8,#a855f7); color:#fff; border:none; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:600; cursor:pointer;">Kirish / Akkaunt</button>
+    `;
+    document.body.appendChild(badge);
+
+    let mode = "register";
+    const authForm = document.getElementById("cloudAuthForm");
+    const userSection = document.getElementById("cloudUserSection");
+    const errorBox = document.getElementById("cloudErrorBox");
+    const loginInput = document.getElementById("cloudLoginInput");
+    const passInput = document.getElementById("cloudPasswordInput");
+    const passConfirmInput = document.getElementById("cloudPasswordConfirmInput");
+    const submitBtn = document.getElementById("cloudSubmitBtn");
+    const tabLoginBtn = document.getElementById("tabLoginBtn");
+    const tabRegisterBtn = document.getElementById("tabRegisterBtn");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
     }
-  });
-</script>
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.style.display = "none";
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      clearError();
+      if (mode === "register") {
+        tabRegisterBtn.style.background = "#0284c7";
+        tabRegisterBtn.style.borderColor = "#38bdf8";
+        tabLoginBtn.style.background = "#1e293b";
+        tabLoginBtn.style.borderColor = "#334155";
+        passConfirmInput.style.display = "block";
+        submitBtn.textContent = "Parolni tasdiqlab akkaunt ochish";
+      } else {
+        tabLoginBtn.style.background = "#0284c7";
+        tabLoginBtn.style.borderColor = "#38bdf8";
+        tabRegisterBtn.style.background = "#1e293b";
+        tabRegisterBtn.style.borderColor = "#334155";
+        passConfirmInput.style.display = "none";
+        submitBtn.textContent = "Kirish";
+      }
+    }
+
+    document.getElementById("cloudOpenBtn").addEventListener("click", () => {
+      panel.style.display = panel.style.display === "none" ? "block" : "none";
+    });
+    document.getElementById("cloudCloseBtn").addEventListener("click", () => {
+      panel.style.display = "none";
+    });
+    tabLoginBtn.addEventListener("click", () => setMode("login"));
+    tabRegisterBtn.addEventListener("click", () => setMode("register"));
+
+    submitBtn.addEventListener("click", async () => {
+      clearError();
+      const email = toAuthEmail(loginInput.value);
+      const pass = passInput.value;
+      const pass2 = passConfirmInput.value;
+
+      if (!email) {
+        showError("Iltimos, login yoki email kiriting.");
+        return;
+      }
+      if (!pass) {
+        showError("Iltimos, parol kiriting (kamida 6 ta belgi).");
+        return;
+      }
+      if (pass.length < 6) {
+        showError(`Parol kamida 6 ta belgidan iborat bo‘lishi kerak (siz ${pass.length} ta belgi kiritdingiz).`);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      const oldText = submitBtn.textContent;
+      submitBtn.textContent = "Kuting...";
+
+      try {
+        if (mode === "register") {
+          if (pass !== pass2) {
+            showError("Parollar bir xil emas! Ikkala maydonga ham bir xil parol kiriting.");
+            return;
+          }
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          await syncToCloud(cred.user);
+        } else {
+          const cred = await signInWithEmailAndPassword(auth, email, pass);
+          await loadFromCloud(cred.user, true);
+        }
+        passInput.value = "";
+        passConfirmInput.value = "";
+      } catch (err) {
+        showError(translateAuthError(err, pass));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = oldText;
+      }
+    });
+
+    document.getElementById("cloudSaveAllBtn").addEventListener("click", async () => {
+      if (!auth.currentUser) return;
+      await syncToCloud(auth.currentUser);
+    });
+
+    document.getElementById("cloudRestoreAllBtn").addEventListener("click", async () => {
+      if (!auth.currentUser) return;
+      await loadFromCloud(auth.currentUser, true);
+    });
+
+    document.getElementById("cloudLogoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const shortName = (user.email || "").replace("@aetheris.local", "");
+        document.getElementById("cloudBadgeText").textContent = shortName || "Akkaunt";
+        document.getElementById("cloudOpenBtn").textContent = "Pleylist sinxron";
+        authForm.style.display = "none";
+        userSection.style.display = "block";
+        document.getElementById("cloudUserEmail").textContent = shortName || "Foydalanuvchi";
+        await loadFromCloud(user, false);
+      } else {
+        document.getElementById("cloudBadgeText").textContent = "Mehmon (saqlanmaydi)";
+        document.getElementById("cloudOpenBtn").textContent = "Kirish / Akkaunt";
+        authForm.style.display = "block";
+        userSection.style.display = "none";
+        setMode("register");
+      }
+    });
+  </script>
 </body>
 </html>
