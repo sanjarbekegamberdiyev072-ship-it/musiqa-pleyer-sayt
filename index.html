@@ -2204,68 +2204,67 @@
     if (initialDockPos) applyDockPosition(initialDockPos.left, initialDockPos.top);
   </script>
 
-  <script>
-(function () {
-  const API_BASE = 'http://localhost:3000';
-  const TOKEN_KEY = 'aetheris_auth_token_v2';
+ <script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signInWithPopup,
+    GoogleAuthProvider,
+    signOut
+  } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+  import {
+    getFirestore,
+    doc,
+    getDoc,
+    setDoc
+  } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-  let token = localStorage.getItem(TOKEN_KEY) || '';
-  let user = null;
-  let activeTab = 'login'; // 'login' | 'register'
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyA8LikRldB9-cXEytQ3mln9cwN7sWtDz5c',
+    authDomain: 'musiqa-player.firebaseapp.com',
+    projectId: 'musiqa-player',
+    storageBucket: 'musiqa-player.firebasestorage.app',
+    messagingSenderId: '345258484825',
+    appId: '1:345258484825:web:0bd14a9e5bd6522655fd48'
+  };[cite: 7]
+
+  const app = initializeApp(FIREBASE_CONFIG);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  let currentUser = null;
+  let savedTracks = [];
+  let activeTab = 'login';
   let isOpen = false;
   let busy = false;
 
-  // Pastki o'ngdagi ixtiyoriy holat tugmasi
   const pill = document.createElement('div');
-  pill.id = 'aetheris-session-pill';
+  pill.id = 'aetheris-cloud-pill';
   pill.style.cssText = [
-    'position:fixed',
-    'right:18px',
-    'bottom:18px',
-    'z-index:99990',
-    'display:flex',
-    'align-items:center',
-    'gap:8px',
-    'padding:8px 12px',
-    'border-radius:999px',
-    'background:rgba(13, 22, 38, 0.88)',
-    'backdrop-filter:blur(14px)',
-    'border:1px solid rgba(125, 211, 252, 0.24)',
-    'box-shadow:0 10px 30px rgba(2, 6, 23, 0.55)',
-    'color:#e2e8f0',
-    'font-family:Inter,system-ui,-apple-system,sans-serif',
-    'font-size:12px'
+    'position:fixed', 'right:18px', 'bottom:18px', 'z-index:99990',
+    'display:flex', 'align-items:center', 'gap:8px', 'padding:8px 12px',
+    'border-radius:999px', 'background:rgba(13,22,38,0.9)',
+    'backdrop-filter:blur(14px)', 'border:1px solid rgba(125,211,252,0.25)',
+    'box-shadow:0 10px 30px rgba(2,6,23,0.55)', 'color:#e2e8f0',
+    'font-family:Inter,system-ui,-apple-system,sans-serif', 'font-size:12px'
   ].join(';');
   document.body.appendChild(pill);
 
-  // Modal oyna
   const drawer = document.createElement('div');
-  drawer.id = 'aetheris-auth-drawer';
+  drawer.id = 'aetheris-cloud-drawer';
   drawer.style.cssText = [
-    'position:fixed',
-    'right:18px',
-    'bottom:68px',
-    'z-index:99995',
-    'display:none',
-    'width:372px',
-    'max-width:calc(100vw - 36px)',
-    'border-radius:18px',
-    'background:rgba(11, 19, 36, 0.96)',
-    'backdrop-filter:blur(18px)',
-    'border:1px solid rgba(125, 211, 252, 0.26)',
-    'box-shadow:0 20px 50px rgba(2, 6, 23, 0.72)',
-    'color:#f1f5f9',
-    'padding:16px',
-    'font-family:Inter,system-ui,-apple-system,sans-serif',
-    'font-size:13px'
+    'position:fixed', 'right:18px', 'bottom:68px', 'z-index:99995',
+    'display:none', 'width:376px', 'max-width:calc(100vw - 36px)',
+    'border-radius:18px', 'background:rgba(11,19,36,0.97)',
+    'backdrop-filter:blur(18px)', 'border:1px solid rgba(125,211,252,0.28)',
+    'box-shadow:0 20px 50px rgba(2,6,23,0.75)', 'color:#f1f5f9',
+    'padding:16px', 'font-family:Inter,system-ui,-apple-system,sans-serif', 'font-size:13px'
   ].join(';');
   document.body.appendChild(drawer);
-
-  function saveToken(val) {
-    token = val || '';
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  }
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({
@@ -2273,191 +2272,133 @@
     }[c]));
   }
 
-  function passwordStrength(pw) {
-    if (!pw) return { label: 'Parol kiriting', pct: 0, color: '#475569' };
-    let score = 0;
-    if (pw.length >= 4) score += 35;
-    if (pw.length >= 8) score += 30;
-    if (/[A-Z]/.test(pw) || /[0-9]/.test(pw)) score += 20;
-    if (/[^A-Za-z0-9]/.test(pw)) score += 15;
-    if (score < 45) return { label: 'Kuchsiz', pct: 35, color: '#f87171' };
-    if (score < 75) return { label: "O'rtacha", pct: 68, color: '#fbbf24' };
-    return { label: 'Ishonchli', pct: 100, color: '#34d399' };
+  function loginToEmail(loginOrEmail) {
+    const clean = loginOrEmail.trim().toLowerCase();
+    return clean.includes('@') ? clean : `${clean}@aetheris.local`;
   }
 
-  async function requestApi(path, method = 'GET', body = null) {
-    const headers = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-
-    let res;
-    try {
-      res = await fetch(API_BASE + path, {
-        method,
-        headers,
-        body: body ? JSON.stringify(body) : undefined
-      });
-    } catch (_) {
-      throw new Error("Backend bilan aloqa yo'q. Terminalda ./server ishlayotganini tekshiring (localhost:3000).");
-    }
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.ok === false) {
-      throw new Error(data.error || ("So'rov bajarilmadi (" + res.status + ")"));
-    }
-    return data;
-  }
-
-  async function syncUserData() {
-    if (!token || !user) return;
-    await requestApi('/api/user-data', 'POST', {
-      savedTracks: user.savedTracks || [],
-      state: user.state || {}
-    });
-  }
-
-  function toggleDrawer(forceState) {
-    isOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
+  function toggleDrawer(force) {
+    isOpen = typeof force === 'boolean' ? force : !isOpen;
     drawer.style.display = isOpen ? 'block' : 'none';
     if (isOpen) renderDrawer();
   }
 
+  async function loadUserTracks(uid) {
+    if (!uid) {
+      savedTracks = [];
+      return;
+    }
+    const snap = await getDoc(doc(db, 'users', uid));
+    savedTracks = snap.exists() && Array.isArray(snap.data().savedTracks) ? snap.data().savedTracks : [];
+  }
+
+  async function persistUserTracks() {
+    if (!currentUser) return;
+    await setDoc(doc(db, 'users', currentUser.uid), {
+      email: currentUser.email || '',
+      savedTracks,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+  }
+
   function renderPill() {
-    if (user) {
+    if (currentUser) {
+      const label = currentUser.displayName || currentUser.email || 'Akkaunt';
       pill.innerHTML = `
-        <span style="width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;"></span>
-        <span style="font-weight:600;color:#7dd3fc;">@${esc(user.username)}</span>
-        <button id="pill-tracks" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(125,211,252,0.3);background:rgba(56,189,248,0.16);color:#e0f2fe;font-size:11px;font-weight:600;cursor:pointer;">Qo'shiqlarim</button>
-        <button id="pill-logout" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(248,113,113,0.35);background:rgba(239,68,68,0.18);color:#fecaca;font-size:11px;font-weight:600;cursor:pointer;">Log out</button>
+        <span style="width:8px;height:8px;border-radius:50%;background:#34d399;"></span>
+        <span style="font-weight:600;color:#7dd3fc;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(label)}</span>
+        <button id="c-open" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(125,211,252,0.3);background:rgba(56,189,248,0.16);color:#e0f2fe;font-size:11px;font-weight:600;cursor:pointer;">Qo'shiqlarim</button>
+        <button id="c-out" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(248,113,113,0.35);background:rgba(239,68,68,0.18);color:#fecaca;font-size:11px;font-weight:600;cursor:pointer;">Log out</button>
       `;
-      document.getElementById('pill-tracks').onclick = () => toggleDrawer();
-      document.getElementById('pill-logout').onclick = handleLogout;
+      document.getElementById('c-open').onclick = () => toggleDrawer();
+      document.getElementById('c-out').onclick = async () => {
+        await signOut(auth);
+        currentUser = null;
+        savedTracks = [];
+        renderPill();
+        if (isOpen) renderDrawer();
+      };
     } else {
       pill.innerHTML = `
         <span style="width:8px;height:8px;border-radius:50%;background:#94a3b8;"></span>
-        <span style="color:#94a3b8;">Mehmon rejim</span>
-        <button id="pill-open" style="padding:5px 11px;border-radius:999px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:11px;font-weight:600;cursor:pointer;">Kirish / Akkaunt</button>
+        <span style="color:#94a3b8;">Mehmon (saqlanmaydi)</span>
+        <button id="c-auth" style="padding:5px 11px;border-radius:999px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:11px;font-weight:600;cursor:pointer;">Kirish / Akkaunt</button>
       `;
-      document.getElementById('pill-open').onclick = () => toggleDrawer();
+      document.getElementById('c-auth').onclick = () => toggleDrawer();
     }
   }
 
-  async function handleLogout() {
-    if (busy) return;
-    busy = true;
-    try {
-      if (token) await requestApi('/api/logout', 'POST');
-    } catch (_) {}
-    saveToken('');
-    user = null;
-    busy = false;
-    renderPill();
-    if (isOpen) renderDrawer();
-  }
-
-  function renderDrawer(errorText = '', infoText = '') {
-    if (!user) {
+  function renderDrawer(errMsg = '', okMsg = '') {
+    if (!currentUser) {
       const isReg = activeTab === 'register';
       drawer.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <div>
-            <div style="font-weight:700;font-size:15px;letter-spacing:-0.01em;">${isReg ? 'Yangi akkaunt ochish' : 'Akkauntga kirish'}</div>
-            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Mehmon sifatida ham tinglash mumkin; akkauntda qo'shiqlar saqlanadi.</div>
+            <div style="font-weight:700;font-size:15px;">${isReg ? 'Akkaunt ochish' : 'Kirish'}</div>
+            <div style="font-size:11px;color:#94a3b8;">Akkauntsiz ham tinglash mumkin; akkauntda qo'shiqlar saqlanadi.</div>
           </div>
-          <button id="drw-close" title="Yopish" style="width:28px;height:28px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);background:rgba(30,41,59,0.7);color:#cbd5e1;cursor:pointer;">✕</button>
+          <button id="c-close" style="width:28px;height:28px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);background:rgba(30,41,59,0.7);color:#cbd5e1;cursor:pointer;">✕</button>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:11px;background:rgba(30,41,59,0.75);margin-bottom:14px;">
-          <button id="tab-login" style="padding:7px;border-radius:8px;border:none;font-weight:600;font-size:12px;cursor:pointer;background:${!isReg ? '#2563eb' : 'transparent'};color:${!isReg ? '#fff' : '#94a3b8'};">Kirish</button>
-          <button id="tab-reg" style="padding:7px;border-radius:8px;border:none;font-weight:600;font-size:12px;cursor:pointer;background:${isReg ? '#2563eb' : 'transparent'};color:${isReg ? '#fff' : '#94a3b8'};">Akkaunt ochish</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:11px;background:rgba(30,41,59,0.75);margin-bottom:12px;">
+          <button id="t-login" style="padding:7px;border-radius:8px;border:none;font-weight:600;font-size:12px;cursor:pointer;background:${!isReg ? '#2563eb' : 'transparent'};color:${!isReg ? '#fff' : '#94a3b8'};">Kirish</button>
+          <button id="t-reg" style="padding:7px;border-radius:8px;border:none;font-weight:600;font-size:12px;cursor:pointer;background:${isReg ? '#2563eb' : 'transparent'};color:${isReg ? '#fff' : '#94a3b8'};">Akkaunt ochish</button>
         </div>
 
-        ${errorText ? `<div style="padding:9px 11px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(248,113,113,0.35);color:#fca5a5;font-size:12px;margin-bottom:11px;">${esc(errorText)}</div>` : ''}
-        ${infoText ? `<div style="padding:9px 11px;border-radius:10px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.35);color:#6ee7b7;font-size:12px;margin-bottom:11px;">${esc(infoText)}</div>` : ''}
+        ${errMsg ? `<div style="padding:8px 10px;border-radius:9px;background:rgba(239,68,68,0.15);color:#fca5a5;font-size:12px;margin-bottom:10px;">${esc(errMsg)}</div>` : ''}
+        ${okMsg ? `<div style="padding:8px 10px;border-radius:9px;background:rgba(16,185,129,0.15);color:#6ee7b7;font-size:12px;margin-bottom:10px;">${esc(okMsg)}</div>` : ''}
 
-        <form id="auth-form" autocomplete="on">
-          <label style="display:block;font-size:11px;color:#cbd5e1;margin-bottom:5px;">Login (kamida 3 ta belgi: a-z, 0-9, _)</label>
-          <input id="inp-user" type="text" required placeholder="masalan: sanjarbek" autocomplete="username"
-            style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:10px;border-radius:10px;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.85);color:#f8fafc;outline:none;" />
-
-          <label style="display:block;font-size:11px;color:#cbd5e1;margin-bottom:5px;">Parol (kamida 4 ta belgi)</label>
-          <div style="position:relative;margin-bottom:${isReg ? '6px' : '14px'};">
-            <input id="inp-pass" type="password" required placeholder="Parolni kiriting" autocomplete="${isReg ? 'new-password' : 'current-password'}"
-              style="width:100%;box-sizing:border-box;padding:9px 38px 9px 11px;border-radius:10px;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.85);color:#f8fafc;outline:none;" />
-            <button type="button" id="toggle-pw" title="Parolni ko'rsatish" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;">👁</button>
-          </div>
-
-          ${isReg ? `
-            <div style="margin-bottom:10px;">
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:4px;">
-                <span>Parol darajasi</span>
-                <span id="pw-strength-label">Parol kiriting</span>
-              </div>
-              <div style="height:4px;border-radius:999px;background:rgba(51,65,85,0.8);overflow:hidden;">
-                <div id="pw-strength-bar" style="height:100%;width:0%;background:#475569;transition:all 0.2s ease;"></div>
-              </div>
-            </div>
-
-            <label style="display:block;font-size:11px;color:#cbd5e1;margin-bottom:5px;">Parolni tasdiqlang (2-marta kiriting)</label>
-            <input id="inp-pass2" type="password" required placeholder="Parolni qayta tering" autocomplete="new-password"
-              style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:14px;border-radius:10px;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.85);color:#f8fafc;outline:none;" />
-          ` : ''}
-
-          <button id="auth-submit" type="submit" ${busy ? 'disabled' : ''}
-            style="width:100%;padding:10px;border-radius:11px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:700;font-size:13px;cursor:pointer;opacity:${busy ? '0.65' : '1'};">
-            ${busy ? 'Bajarilmoqda...' : (isReg ? "Parolni tasdiqlab akkaunt ochish" : 'Kirish')}
+        <form id="c-form">
+          <input id="c-user" type="text" required placeholder="Login yoki email" style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:9px;border-radius:10px;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.85);color:#f8fafc;" />
+          <input id="c-pass" type="password" required placeholder="Parol (kamida 6 belgi)" style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:${isReg ? '9px' : '12px'};border-radius:10px;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.85);color:#f8fafc;" />
+          ${isReg ? `<input id="c-pass2" type="password" required placeholder="Parolni 2-marta tasdiqlang" style="width:100%;box-sizing:border-box;padding:9px 11px;margin-bottom:12px;border-radius:10px;border:1px solid rgba(148,163,184,0.28);background:rgba(15,23,42,0.85);color:#f8fafc;" />` : ''}
+          <button type="submit" ${busy ? 'disabled' : ''} style="width:100%;padding:10px;border-radius:11px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:700;cursor:pointer;margin-bottom:8px;">
+            ${busy ? 'Kuting...' : (isReg ? 'Parolni tasdiqlab akkaunt ochish' : 'Kirish')}
           </button>
         </form>
+
+        <button id="c-google" type="button" style="width:100%;padding:9px;border-radius:11px;border:1px solid rgba(148,163,184,0.3);background:rgba(30,41,59,0.85);color:#f8fafc;font-weight:600;cursor:pointer;">
+          Google akkaunt bilan kirish
+        </button>
       `;
 
-      document.getElementById('drw-close').onclick = () => toggleDrawer(false);
-      document.getElementById('tab-login').onclick = () => { activeTab = 'login'; renderDrawer(); };
-      document.getElementById('tab-reg').onclick = () => { activeTab = 'register'; renderDrawer(); };
+      document.getElementById('c-close').onclick = () => toggleDrawer(false);
+      document.getElementById('t-login').onclick = () => { activeTab = 'login'; renderDrawer(); };
+      document.getElementById('t-reg').onclick = () => { activeTab = 'register'; renderDrawer(); };
 
-      const pwInput = document.getElementById('inp-pass');
-      const pw2Input = document.getElementById('inp-pass2');
-
-      document.getElementById('toggle-pw').onclick = () => {
-        const nextType = pwInput.type === 'password' ? 'text' : 'password';
-        pwInput.type = nextType;
-        if (pw2Input) pw2Input.type = nextType;
-      };
-
-      if (isReg && pwInput) {
-        const updateStrength = () => {
-          const st = passwordStrength(pwInput.value);
-          const lbl = document.getElementById('pw-strength-label');
-          const bar = document.getElementById('pw-strength-bar');
-          if (lbl) { lbl.textContent = st.label; lbl.style.color = st.color; }
-          if (bar) { bar.style.width = st.pct + '%'; bar.style.background = st.color; }
-        };
-        pwInput.addEventListener('input', updateStrength);
-        updateStrength();
-      }
-
-      document.getElementById('auth-form').onsubmit = async (e) => {
-        e.preventDefault();
+      document.getElementById('c-google').onclick = async () => {
         if (busy) return;
-        const username = document.getElementById('inp-user').value.trim();
-        const password = pwInput.value;
-
-        if (isReg) {
-          const passwordConfirm = pw2Input ? pw2Input.value : '';
-          if (password !== passwordConfirm) {
-            renderDrawer("Ikki marta kiritilgan parol bir xil emas. Qayta tekshiring.");
-            return;
-          }
-        }
-
         busy = true;
         renderDrawer();
         try {
-          const endpoint = isReg ? '/api/register' : '/api/login';
-          const res = await requestApi(endpoint, 'POST', { username, password });
-          saveToken(res.token);
-          user = res.user;
+          await signInWithPopup(auth, googleProvider);
           busy = false;
-          renderPill();
-          renderDrawer('', isReg ? "Akkaunt muvaffaqiyatli yaratildi!" : "Xush kelibsiz!");
+        } catch (e) {
+          busy = false;
+          renderDrawer(e.message);
+        }
+      };
+
+      document.getElementById('c-form').onsubmit = async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const rawUser = document.getElementById('c-user').value.trim();
+        const pass = document.getElementById('c-pass').value;
+        if (isReg && pass !== document.getElementById('c-pass2').value) {
+          renderDrawer('Ikki marta kiritilgan parol bir xil emas.');
+          return;
+        }
+        busy = true;
+        renderDrawer();
+        try {
+          const email = loginToEmail(rawUser);
+          if (isReg) {
+            await createUserWithEmailAndPassword(auth, email, pass);
+          } else {
+            await signInWithEmailAndPassword(auth, email, pass);
+          }
+          busy = false;
+          renderDrawer('', isReg ? 'Akkaunt yaratildi!' : 'Tizimga kirdingiz!');
         } catch (err) {
           busy = false;
           renderDrawer(err.message);
@@ -2466,96 +2407,80 @@
       return;
     }
 
-    // Kirgan foydalanuvchi oynasi
-    const tracks = Array.isArray(user.savedTracks) ? user.savedTracks : [];
-    const listHtml = tracks.length === 0
-      ? `<div style="padding:14px;text-align:center;border-radius:11px;background:rgba(30,41,59,0.5);color:#94a3b8;font-size:12px;">Hali qo'shiq saqlanmagan. Quyidan qo'shing.</div>`
-      : tracks.map((t, idx) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(30,41,59,0.75);border:1px solid rgba(148,163,184,0.16);margin-bottom:7px;">
+    const listHtml = savedTracks.length === 0
+      ? `<div style="padding:12px;text-align:center;color:#94a3b8;font-size:12px;">Hali qo'shiq saqlanmagan.</div>`
+      : savedTracks.map((t, idx) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px;border-radius:10px;background:rgba(30,41,59,0.75);margin-bottom:6px;">
             <div style="min-width:0;">
-              <div style="font-weight:600;font-size:12px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</div>
-              <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.artist || "Noma'lum ijrochi")}</div>
+              <div style="font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.title)}</div>
+              <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.artist || '')}</div>
             </div>
-            <div style="display:flex;gap:5px;flex-shrink:0;">
-              <button data-play="${idx}" style="padding:5px 8px;border-radius:7px;border:none;background:#10b981;color:#052e16;font-weight:700;font-size:11px;cursor:pointer;">Eshitish</button>
-              ${t.url ? `<a href="${esc(t.url)}" download style="padding:5px 8px;border-radius:7px;background:#0284c7;color:#fff;text-decoration:none;font-weight:600;font-size:11px;">Yuklash</a>` : ''}
+            <div style="display:flex;gap:4px;flex-shrink:0;">
+              <button data-p="${idx}" style="padding:4px 7px;border-radius:6px;border:none;background:#10b981;color:#052e16;font-weight:700;font-size:11px;cursor:pointer;">Eshitish</button>
+              ${t.url ? `<a href="${esc(t.url)}" download style="padding:4px 7px;border-radius:6px;background:#0284c7;color:#fff;text-decoration:none;font-size:11px;">Yuklash</a>` : ''}
             </div>
           </div>
         `).join('');
 
     drawer.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div>
-          <div style="font-weight:700;font-size:14px;color:#7dd3fc;">@${esc(user.username)}</div>
-          <div style="font-size:11px;color:#34d399;">Qo'shiqlar shaxsiy faylda saqlanadi</div>
+          <div style="font-weight:700;color:#7dd3fc;">${esc(currentUser.displayName || currentUser.email)}</div>
+          <div style="font-size:11px;color:#34d399;">Bulutda saqlanmoqda</div>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button id="drw-logout" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(248,113,113,0.4);background:rgba(239,68,68,0.2);color:#fecaca;font-size:11px;font-weight:600;cursor:pointer;">Log out</button>
-          <button id="drw-close" style="width:28px;height:28px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);background:rgba(30,41,59,0.7);color:#cbd5e1;cursor:pointer;">✕</button>
+        <div style="display:flex;gap:6px;">
+          <button id="d-out" style="padding:4px 9px;border-radius:7px;border:1px solid rgba(248,113,113,0.4);background:rgba(239,68,68,0.2);color:#fecaca;font-size:11px;font-weight:600;cursor:pointer;">Log out</button>
+          <button id="d-cls" style="width:26px;height:26px;border-radius:7px;border:1px solid rgba(148,163,184,0.2);background:rgba(30,41,59,0.7);color:#cbd5e1;cursor:pointer;">✕</button>
         </div>
       </div>
-
-      ${errorText ? `<div style="padding:8px 10px;border-radius:9px;background:rgba(239,68,68,0.15);color:#fca5a5;font-size:12px;margin-bottom:8px;">${esc(errorText)}</div>` : ''}
-
-      <div style="display:grid;gap:7px;margin-bottom:10px;">
-        <input id="trk-title" type="text" placeholder="Qo'shiq nomi" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:12px;" />
-        <input id="trk-artist" type="text" placeholder="Ijrochi" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:12px;" />
-        <input id="trk-url" type="text" placeholder="Audio fayl havolasi (.mp3 / .ogg / .wav)" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:9px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.85);color:#f8fafc;font-size:12px;" />
-        <button id="trk-add" style="width:100%;padding:9px;border-radius:10px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Akkauntga qo'shish</button>
-      </div>
-
-      <audio id="user-player" controls style="width:100%;height:34px;margin-bottom:10px;"></audio>
-      <div style="max-height:165px;overflow-y:auto;">${listHtml}</div>
+      <input id="t-title" type="text" placeholder="Qo'shiq nomi" style="width:100%;box-sizing:border-box;padding:8px;margin-bottom:6px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.85);color:#fff;font-size:12px;" />
+      <input id="t-artist" type="text" placeholder="Ijrochi" style="width:100%;box-sizing:border-box;padding:8px;margin-bottom:6px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.85);color:#fff;font-size:12px;" />
+      <input id="t-url" type="text" placeholder="Audio havola (.mp3 / .wav)" style="width:100%;box-sizing:border-box;padding:8px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);background:rgba(15,23,42,0.85);color:#fff;font-size:12px;" />
+      <button id="t-save" style="width:100%;padding:8px;border-radius:9px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-weight:700;cursor:pointer;margin-bottom:8px;">Akkauntga saqlash</button>
+      <audio id="c-audio" controls style="width:100%;height:32px;margin-bottom:8px;"></audio>
+      <div style="max-height:150px;overflow-y:auto;">${listHtml}</div>
     `;
 
-    document.getElementById('drw-close').onclick = () => toggleDrawer(false);
-    document.getElementById('drw-logout').onclick = handleLogout;
-
-    document.getElementById('trk-add').onclick = async () => {
-      const title = document.getElementById('trk-title').value.trim();
-      const artist = document.getElementById('trk-artist').value.trim();
-      const url = document.getElementById('trk-url').value.trim();
-      if (!title) {
-        renderDrawer("Kamida qo'shiq nomini kiriting.");
-        return;
-      }
-      user.savedTracks = Array.isArray(user.savedTracks) ? user.savedTracks : [];
-      user.savedTracks.push({ title, artist, url });
-      try {
-        await syncUserData();
-        renderDrawer();
-      } catch (err) {
-        renderDrawer(err.message);
-      }
+    document.getElementById('d-cls').onclick = () => toggleDrawer(false);
+    document.getElementById('d-out').onclick = async () => {
+      await signOut(auth);
+      currentUser = null;
+      savedTracks = [];
+      renderPill();
+      renderDrawer();
     };
-
-    drawer.querySelectorAll('[data-play]').forEach(btn => {
+    document.getElementById('t-save').onclick = async () => {
+      const title = document.getElementById('t-title').value.trim();
+      const artist = document.getElementById('t-artist').value.trim();
+      const url = document.getElementById('t-url').value.trim();
+      if (!title) return;
+      savedTracks.push({ title, artist, url });
+      await persistUserTracks();
+      renderDrawer();
+    };
+    drawer.querySelectorAll('[data-p]').forEach(btn => {
       btn.onclick = () => {
-        const i = Number(btn.getAttribute('data-play'));
-        const item = user.savedTracks[i];
-        const audio = document.getElementById('user-player');
-        if (item && item.url && audio) {
-          audio.src = item.url;
-          audio.play().catch(() => {});
+        const item = savedTracks[Number(btn.getAttribute('data-p'))];
+        const audioEl = document.getElementById('c-audio');
+        if (item && item.url && audioEl) {
+          audioEl.src = item.url;
+          audioEl.play().catch(() => {});
         }
       };
     });
   }
 
-  (async function bootstrap() {
-    renderPill();
-    if (!token) return;
-    try {
-      const res = await requestApi('/api/me', 'GET');
-      user = res.user;
-      renderPill();
-    } catch (_) {
-      saveToken('');
-      user = null;
-      renderPill();
+  renderPill();
+  onAuthStateChanged(auth, async (u) => {
+    currentUser = u;
+    if (u) {
+      await loadUserTracks(u.uid);
+    } else {
+      savedTracks = [];
     }
-  })();
-})();
+    renderPill();
+    if (isOpen) renderDrawer();
+  });
 </script>
 </body>
 </html>
