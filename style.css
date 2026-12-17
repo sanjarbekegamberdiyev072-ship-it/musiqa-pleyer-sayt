@@ -1235,6 +1235,38 @@ body.mini-mode .player-dock {
     padding: 14px;
     gap: 12px;
   }
+
+  * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(240px, 300px);
+}
+
+.topbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topbar-controls {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.player-dock {
+  width: calc(100% - 28px);
+  max-width: calc(100% - 28px);
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr) auto;
+}
   .dock-volume {
     justify-content: center;
   }
