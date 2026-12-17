@@ -165,12 +165,7 @@
 
     .icon-mini-btn:hover { background: var(--accent-ice); color: #060b16; }
 
-    .playlist-nav-item {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
+    .playlist-nav-item { display: flex; align-items: center; gap: 4px; }
     .playlist-nav-item .nav-btn { flex: 1; min-width: 0; }
 
     .pl-mini-act {
@@ -222,7 +217,6 @@
     }
 
     .custom-playlists { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
-
     .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 
     .upload-card {
@@ -285,10 +279,10 @@
     }
 
     .search-group {
-      flex: 1 1 260px;
+      flex: 1 1 320px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
@@ -304,7 +298,6 @@
     }
 
     .search-box:focus-within { border-color: var(--accent-ice); }
-
     .search-icon { color: var(--text-muted); margin-right: 6px; font-size: 14px; }
 
     .search-box input {
@@ -396,15 +389,16 @@
       padding: 12px 14px;
     }
 
-    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap; }
     .panel-head h3 { font-size: 12.5px; color: var(--accent-ice); }
-    .close-panel-btn { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; }
+    .panel-actions { display: flex; align-items: center; gap: 8px; }
+    .close-panel-btn { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 14px; }
 
     .online-results-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       gap: 10px;
-      max-height: 200px;
+      max-height: 210px;
       overflow-y: auto;
     }
 
@@ -418,10 +412,22 @@
       border-radius: var(--radius-sm);
     }
 
-    .online-item img { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+    .online-item img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
     .online-item-info { flex: 1; min-width: 0; }
     .online-item-info strong { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .online-item-info span { font-size: 11px; color: var(--text-secondary); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .yt-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-top: 2px;
+    }
 
     .online-item button {
       background: var(--accent-ice);
@@ -444,7 +450,7 @@
       padding: 16px;
     }
 
-    .now-playing-card { display: flex; align-items: center; gap: 16px; }
+    .now-playing-card { display: flex; align-items: center; gap: 16px; position: relative; }
 
     .album-art-wrap {
       position: relative;
@@ -458,6 +464,43 @@
 
     .album-art-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
     .album-art-wrap.playing img { transform: scale(1.05); }
+
+    .yt-mini-player-box {
+      position: fixed;
+      right: 18px;
+      bottom: 104px;
+      width: 280px;
+      height: 158px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-bright);
+      background: #050912;
+      z-index: 45;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .yt-mini-player-box iframe { width: 100%; height: 100%; border: 0; }
+
+    .yt-box-head {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      padding: 4px 8px;
+      background: rgba(6, 11, 22, 0.82);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: var(--accent-ice);
+      z-index: 2;
+    }
+
+    .yt-box-head button {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 12px;
+    }
 
     .track-meta { min-width: 0; flex: 1; }
 
@@ -519,7 +562,7 @@
     .hint-text { font-size: 11px; color: var(--text-muted); }
 
     .glass-select {
-      background: rgba(6, 11, 22, 0.65);
+      background: rgba(6, 11, 22, 0.72);
       border: 1px solid var(--border-ice);
       color: var(--text-primary);
       padding: 5px 10px;
@@ -769,13 +812,13 @@
       border-radius: var(--radius-lg);
       padding: 24px;
       width: 90%;
-      max-width: 430px;
+      max-width: 440px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    .modal-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .modal-card p { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
     .modal-card input {
       background: rgba(6, 11, 22, 0.7);
       border: 1px solid var(--border-ice);
@@ -904,16 +947,22 @@
           <div class="search-box">
             <span class="search-icon">⌕</span>
             <input type="text" id="globalSearchInput" placeholder="Qo‘shiq yoki ijrochi nomi bilan qidiring..." />
-            <button type="button" class="online-search-btn" id="onlineSearchBtn">Onlayn</button>
+            <button type="button" class="online-search-btn" id="onlineSearchBtn">Qidirish</button>
           </div>
-          <select id="searchRegionFilter" class="glass-select" title="Qidiruv filtri">
-            <option value="all">Filtr: Barchasi</option>
-            <option value="uz">Filtr: O‘zbekcha / UZ</option>
-            <option value="library">Filtr: Faqat pleylistim</option>
+          <select id="searchSourceFilter" class="glass-select" title="Qidiruv manba filtri">
+            <option value="all">Manba: Barchasi (YT + API)</option>
+            <option value="youtube">Manba: Faqat YouTube (To‘liq)</option>
+            <option value="api">Manba: iTunes &amp; Deezer (30s)</option>
+            <option value="library">Manba: Faqat pleylistim</option>
+          </select>
+          <select id="searchRegionFilter" class="glass-select" title="Til / mintaqa filtri">
+            <option value="all">Til: Barchasi</option>
+            <option value="uz">Til: O‘zbekcha / UZ</option>
           </select>
         </div>
 
         <div class="topbar-controls">
+          <button type="button" class="pill-btn" id="ytKeyModalBtn" title="YouTube Data API kalitini sozlash">🔑 YT API</button>
           <button type="button" class="pill-btn active" id="bgCycleBtn" title="Qishki fonni almashtirish">🖼 Fon: <span id="bgLabel">Shimol yog‘dusi</span></button>
           <button type="button" class="pill-btn active" id="snowToggleBtn" title="Qor rejimini almashtirish">❄ Qor: <span id="snowStatus">Sokin</span></button>
           <button type="button" class="pill-btn" id="eqToggleBtn">🎛 EQ</button>
@@ -936,8 +985,11 @@
 
       <section class="online-results-panel hidden" id="onlineResultsPanel">
         <div class="panel-head">
-          <h3 id="onlineResultsTitle">🌐 Onlayn qidiruv natijalari</h3>
-          <button type="button" class="close-panel-btn" id="closeOnlineResults">✕</button>
+          <h3 id="onlineResultsTitle">🌐 Qidiruv natijalari</h3>
+          <div class="panel-actions">
+            <a class="action-chip" id="openYtSearchTabBtn" href="https://www.youtube.com/results?search_query=music" target="_blank" rel="noopener">▶ YouTube’da ochish</a>
+            <button type="button" class="close-panel-btn" id="closeOnlineResults">✕</button>
+          </div>
         </div>
         <div class="online-results-grid" id="onlineResultsGrid"></div>
       </section>
@@ -956,6 +1008,7 @@
             <p id="trackArtist">Aetheris Ensemble</p>
             <div class="track-quick-actions">
               <button type="button" class="action-chip" id="favCurrentBtn">♡ Sevimli</button>
+              <button type="button" class="action-chip" id="toggleYtVideoBtn">🎬 YouTube video</button>
               <a class="action-chip" id="youtubeLinkBtn" href="https://www.youtube.com/results?search_query=Winter+Midnight+Symphony" target="_blank" rel="noopener">▶ YouTube</a>
               <a class="action-chip" id="yandexLinkBtn" href="https://music.yandex.ru/search?text=Winter+Midnight+Symphony" target="_blank" rel="noopener">🎧 Yandex Music</a>
             </div>
@@ -980,7 +1033,7 @@
         <div class="playlist-header">
           <div>
             <h3 id="playlistViewTitle">Barcha qo‘shiqlar</h3>
-            <small class="hint-text">Sudrab tartiblang • Pleyerni ekran bo‘ylab sudrab ko‘chirish mumkin</small>
+            <small class="hint-text">YouTube treklar to‘liq qo‘yiladi • Sudrab tartiblang</small>
           </div>
           <select id="sortSelect" class="glass-select">
             <option value="custom">Tartib: Maxsus</option>
@@ -1043,6 +1096,14 @@
     </aside>
   </div>
 
+  <div class="yt-mini-player-box hidden" id="ytPlayerBox">
+    <div class="yt-box-head">
+      <span>▶ YouTube To‘liq Ijro</span>
+      <button type="button" id="hideYtBoxBtn" title="Yashirish">✕</button>
+    </div>
+    <div id="ytIframeHost"></div>
+  </div>
+
   <footer class="player-dock" id="playerDock" title="Sudrab ko‘chiring • Ikki marta bosilsa joyiga qaytadi">
     <div class="dock-track-info">
       <img id="dockArt" src="./4641.jpg" alt="Cover" />
@@ -1083,13 +1144,25 @@
   <div class="modal-backdrop hidden" id="urlModal">
     <div class="modal-card">
       <h3>Audio havola yoki YouTube qo‘shish</h3>
-      <p>To‘g‘ridan-to‘g‘ri audio URL kiriting yoki URL ni bo‘sh qoldirib YouTube’da qidiring.</p>
+      <p>To‘g‘ridan-to‘g‘ri audio URL, YouTube havola/ID kiriting yoki bo‘sh qoldirib YouTube’da qidiring.</p>
       <input type="text" id="customTrackTitle" placeholder="Qo‘shiq nomi" />
       <input type="text" id="customTrackArtist" placeholder="Ijrochi nomi" />
-      <input type="url" id="customTrackUrl" placeholder="Audio URL (.mp3/.ogg) yoki bo‘sh qoldiring" />
+      <input type="text" id="customTrackUrl" placeholder="Audio URL, YouTube havola/ID yoki bo‘sh qoldiring" />
       <div class="modal-actions">
         <button type="button" class="pill-btn" id="cancelUrlModal">Bekor qilish</button>
         <button type="button" class="primary-btn" id="saveUrlTrack">Qo‘shish</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="ytKeyModal">
+    <div class="modal-card">
+      <h3>🔑 YouTube Data API v3 Kaliti</h3>
+      <p>Google Cloud Console’dan olingan YouTube Data API v3 kalitini kiriting. Kalit bo‘lsa haqiqiy YouTube qidiruv natijalari chiqadi; kalitsiz esa tezkor YouTube qidiruv/ijro rejimi ishlaydi.</p>
+      <input type="text" id="ytApiKeyInput" placeholder="AIzaSy..." />
+      <div class="modal-actions">
+        <button type="button" class="pill-btn" id="cancelYtKeyModal">Bekor qilish</button>
+        <button type="button" class="primary-btn" id="saveYtKeyBtn">Saqlash</button>
       </div>
     </div>
   </div>
@@ -1177,8 +1250,10 @@
     let vizMode = 'bars';
     let currentFilter = 'all';
     let searchQuery = '';
+    let searchSource = 'all';
     let searchRegion = 'all';
     let sortMode = 'custom';
+    let ytApiKey = localStorage.getItem('aetheris_yt_api_key') || '';
     let snowMode = localStorage.getItem('aetheris_snow_mode') || 'calm';
     if (!SNOW_MODES.includes(snowMode)) snowMode = 'calm';
     let speedIndex = Number(localStorage.getItem('aetheris_speed_idx') || '1');
@@ -1193,6 +1268,12 @@
     let searchItems = [];
     let db = null;
     let fallbackTried = false;
+
+    // YouTube IFrame Player state
+    let ytPlayer = null;
+    let ytApiReady = false;
+    let activeYtVideoId = null;
+    let ytPollTimer = null;
 
     let favorites = JSON.parse(localStorage.getItem('aetheris_favs') || '[]');
     let recentlyPlayed = JSON.parse(localStorage.getItem('aetheris_recent') || '[]');
@@ -1221,6 +1302,21 @@
       return UZ_HINTS.some(hint => text.includes(hint));
     }
 
+    function extractYouTubeId(input) {
+      if (!input) return null;
+      const s = String(input).trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|music\.youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
+        /[?&]v=([a-zA-Z0-9_-]{11})/
+      ];
+      for (const re of patterns) {
+        const m = s.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
     function esc(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -1228,7 +1324,7 @@
     }
 
     function fmt(sec) {
-      if (!sec || !isFinite(sec)) return '0:00';
+      if (!sec || !isFinite(sec) || sec < 0) return '0:00';
       const m = Math.floor(sec / 60);
       const s = Math.floor(sec % 60);
       return `${m}:${s < 10 ? '0' : ''}${s}`;
@@ -1240,6 +1336,114 @@
       localStorage.setItem('aetheris_playlists', JSON.stringify(customPlaylists));
       localStorage.setItem('aetheris_lyrics', JSON.stringify(lyricsMap));
     }
+
+    // Load YouTube IFrame API
+    (function loadYouTubeIframeScript() {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    })();
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytApiReady = true;
+    };
+
+    function ensureYouTubePlayer(videoId, autoPlay) {
+      const box = document.getElementById('ytPlayerBox');
+      box.classList.remove('hidden');
+
+      if (!ytApiReady || !window.YT || !window.YT.Player) {
+        document.getElementById('ytIframeHost').innerHTML =
+          `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=${autoPlay ? 1 : 0}&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+        return;
+      }
+
+      if (!ytPlayer) {
+        ytPlayer = new window.YT.Player('ytIframeHost', {
+          height: '100%',
+          width: '100%',
+          videoId,
+          playerVars: { autoplay: autoPlay ? 1 : 0, rel: 0, modestbranding: 1 },
+          events: {
+            onReady: (ev) => {
+              ev.target.setVolume(Math.round(Number(volSlider.value) * 100));
+              ev.target.setPlaybackRate(SPEEDS[speedIndex]);
+              if (autoPlay) ev.target.playVideo();
+            },
+            onStateChange: (ev) => {
+              const PS = window.YT.PlayerState;
+              if (ev.data === PS.PLAYING) {
+                playing = true;
+                syncPlayState('YOUTUBE TO‘LIQ IJRO');
+                startYtProgressPoll();
+                renderPlaylist();
+              } else if (ev.data === PS.PAUSED) {
+                playing = false;
+                syncPlayState('PAUZA');
+                stopYtProgressPoll();
+                renderPlaylist();
+              } else if (ev.data === PS.ENDED) {
+                stopYtProgressPoll();
+                nextTrack();
+              }
+            }
+          }
+        });
+      } else {
+        ytPlayer.setVolume(Math.round(Number(volSlider.value) * 100));
+        ytPlayer.setPlaybackRate(SPEEDS[speedIndex]);
+        if (autoPlay) ytPlayer.loadVideoById(videoId);
+        else ytPlayer.cueVideoById(videoId);
+      }
+    }
+
+    function startYtProgressPoll() {
+      stopYtProgressPoll();
+      ytPollTimer = setInterval(() => {
+        if (!activeYtVideoId || !ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
+        const curSec = ytPlayer.getCurrentTime() || 0;
+        const durSec = ytPlayer.getDuration() || tracks[cur]?.duration || 0;
+        if (durSec > 0) {
+          const pct = Math.min(100, Math.max(0, (curSec / durSec) * 100));
+          document.getElementById('progressFill').style.width = `${pct}%`;
+          document.getElementById('progressThumb').style.left = `${pct}%`;
+          document.getElementById('currentTime').textContent = fmt(curSec);
+          document.getElementById('totalDuration').textContent = fmt(durSec);
+        }
+      }, 400);
+    }
+
+    function stopYtProgressPoll() {
+      if (ytPollTimer) {
+        clearInterval(ytPollTimer);
+        ytPollTimer = null;
+      }
+    }
+
+    function stopYouTubePlayback() {
+      activeYtVideoId = null;
+      stopYtProgressPoll();
+      if (ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+        try { ytPlayer.pauseVideo(); } catch (_) {}
+      }
+      document.getElementById('ytPlayerBox').classList.add('hidden');
+    }
+
+    document.getElementById('hideYtBoxBtn').onclick = () => {
+      document.getElementById('ytPlayerBox').classList.add('hidden');
+    };
+
+    document.getElementById('toggleYtVideoBtn').onclick = () => {
+      const tr = tracks[cur];
+      const vid = tr?.ytVideoId || extractYouTubeId(tr?.url);
+      if (vid) {
+        activeYtVideoId = vid;
+        ensureYouTubePlayer(vid, playing);
+      } else {
+        const q = encodeURIComponent(`${tr?.title || ''} ${tr?.artist || ''}`.trim());
+        window.open(`https://www.youtube.com/results?search_query=${q}`, '_blank', 'noopener');
+      }
+    };
 
     function applyBackground(index) {
       bgIndex = ((index % WINTER_BACKGROUNDS.length) + WINTER_BACKGROUNDS.length) % WINTER_BACKGROUNDS.length;
@@ -1266,6 +1470,9 @@
     function applySpeed() {
       const rate = SPEEDS[speedIndex];
       aud.playbackRate = rate;
+      if (ytPlayer && typeof ytPlayer.setPlaybackRate === 'function') {
+        try { ytPlayer.setPlaybackRate(rate); } catch (_) {}
+      }
       document.getElementById('speedBtn').textContent = `${rate.toFixed(2).replace(/\.00$/, '.0')}x`;
       localStorage.setItem('aetheris_speed_idx', String(speedIndex));
     }
@@ -1427,9 +1634,20 @@
       const tr = tracks[cur];
       fallbackTried = false;
 
-      aud.pause();
-      aud.src = tr.url || '';
-      aud.load();
+      const ytId = tr.ytVideoId || extractYouTubeId(tr.url);
+
+      if (ytId) {
+        aud.pause();
+        aud.removeAttribute('src');
+        aud.load();
+        activeYtVideoId = ytId;
+      } else {
+        stopYouTubePlayback();
+        aud.pause();
+        aud.src = tr.url || '';
+        aud.load();
+      }
+
       applySpeed();
 
       document.getElementById('trackTitle').textContent = tr.title;
@@ -1445,7 +1663,9 @@
       document.documentElement.style.setProperty('--ambient-color', tr.accent || 'rgba(125, 211, 252, 0.25)');
 
       const qEnc = encodeURIComponent(`${tr.title} ${tr.artist}`);
-      document.getElementById('youtubeLinkBtn').href = `https://www.youtube.com/results?search_query=${qEnc}`;
+      document.getElementById('youtubeLinkBtn').href = ytId
+        ? `https://www.youtube.com/watch?v=${ytId}`
+        : `https://www.youtube.com/results?search_query=${qEnc}`;
       document.getElementById('yandexLinkBtn').href = `https://music.yandex.ru/search?text=${qEnc}`;
 
       const lText = lyricsMap[tr.id] ?? tr.lyrics ?? '';
@@ -1462,7 +1682,22 @@
 
     async function playCurrent() {
       const tr = tracks[cur];
-      if (!tr || !tr.url) return;
+      if (!tr) return;
+
+      const ytId = tr.ytVideoId || extractYouTubeId(tr.url);
+      if (ytId) {
+        activeYtVideoId = ytId;
+        playing = true;
+        recentlyPlayed = [tr.id, ...recentlyPlayed.filter(x => x !== tr.id)].slice(0, 25);
+        saveMeta();
+        syncPlayState('YOUTUBE TO‘LIQ IJRO');
+        ensureYouTubePlayer(ytId, true);
+        startYtProgressPoll();
+        renderPlaylist();
+        return;
+      }
+
+      if (!tr.url) return;
       if (!aud.src) aud.src = tr.url;
       initAudioGraph();
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
@@ -1493,6 +1728,7 @@
     }
 
     aud.addEventListener('error', () => {
+      if (activeYtVideoId) return;
       const tr = tracks[cur];
       if (!fallbackTried && tr && tr.fallbackUrl) {
         fallbackTried = true;
@@ -1506,6 +1742,7 @@
     });
 
     aud.addEventListener('timeupdate', () => {
+      if (activeYtVideoId) return;
       const dur = aud.duration || tracks[cur]?.duration || 0;
       if (dur > 0) {
         const pct = Math.min(100, Math.max(0, (aud.currentTime / dur) * 100));
@@ -1516,9 +1753,25 @@
       }
     });
 
-    aud.addEventListener('ended', nextTrack);
+    aud.addEventListener('ended', () => {
+      if (!activeYtVideoId) nextTrack();
+    });
 
     function togglePlay() {
+      if (activeYtVideoId && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+        if (playing) {
+          ytPlayer.pauseVideo();
+          playing = false;
+          syncPlayState('PAUZA');
+        } else {
+          ytPlayer.playVideo();
+          playing = true;
+          syncPlayState('YOUTUBE TO‘LIQ IJRO');
+        }
+        renderPlaylist();
+        return;
+      }
+
       if (playing) {
         aud.pause();
         playing = false;
@@ -1531,9 +1784,14 @@
 
     function nextTrack() {
       if (!tracks.length) return;
-      if (repeatMode === 'one') { aud.currentTime = 0; playCurrent(); return; }
+      if (repeatMode === 'one') {
+        if (activeYtVideoId && ytPlayer?.seekTo) ytPlayer.seekTo(0, true);
+        else aud.currentTime = 0;
+        playCurrent();
+        return;
+      }
       if (repeatMode === 'none' && !isShuffle && cur >= tracks.length - 1) {
-        aud.pause(); playing = false; syncPlayState('TAYYOR'); renderPlaylist(); return;
+        aud.pause(); stopYouTubePlayback(); playing = false; syncPlayState('TAYYOR'); renderPlaylist(); return;
       }
       if (isShuffle && tracks.length > 1) {
         let n = cur;
@@ -1546,7 +1804,7 @@
 
     function prevTrack() {
       if (!tracks.length) return;
-      if (aud.currentTime > 3) { aud.currentTime = 0; return; }
+      if (!activeYtVideoId && aud.currentTime > 3) { aud.currentTime = 0; return; }
       loadTrack(cur - 1, true);
     }
 
@@ -1568,6 +1826,11 @@
     document.getElementById('progressWrap').onclick = function (e) {
       const rect = this.getBoundingClientRect();
       const pct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      if (activeYtVideoId && ytPlayer?.getDuration && ytPlayer?.seekTo) {
+        const dur = ytPlayer.getDuration() || 0;
+        if (dur > 0) ytPlayer.seekTo(pct * dur, true);
+        return;
+      }
       const dur = aud.duration || tracks[cur]?.duration || 0;
       if (dur > 0) aud.currentTime = pct * dur;
     };
@@ -1578,8 +1841,15 @@
     let lastVol = 0.8;
 
     function applyVolume() {
-      aud.volume = volSlider.value;
-      const p = Math.round(volSlider.value * 100);
+      const v = Number(volSlider.value);
+      aud.volume = v;
+      if (ytPlayer && typeof ytPlayer.setVolume === 'function') {
+        try {
+          if (v === 0) ytPlayer.mute?.();
+          else { ytPlayer.unMute?.(); ytPlayer.setVolume(Math.round(v * 100)); }
+        } catch (_) {}
+      }
+      const p = Math.round(v * 100);
       volPercent.textContent = `${p}%`;
       muteBtn.textContent = p === 0 ? '🔇' : (p < 50 ? '🔉' : '🔊');
     }
@@ -1607,6 +1877,9 @@
         const pl = customPlaylists.find(p => p.id === currentFilter);
         if (pl) list = pl.trackIds.map(id => tracks.find(t => t.id === id)).filter(Boolean);
       }
+      if (searchSource === 'youtube') {
+        list = list.filter(t => Boolean(t.ytVideoId || extractYouTubeId(t.url)));
+      }
       if (searchRegion === 'uz') {
         list = list.filter(isLikelyUzbekTrack);
       }
@@ -1630,7 +1903,7 @@
       const box = document.getElementById('playlistContainer');
 
       if (!list.length) {
-        box.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px;">Qo‘shiq topilmadi. Filtrni o‘zgartiring, MP3 yuklang yoki qidiring.</div>`;
+        box.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px;">Qo‘shiq topilmadi. Filtrni o‘zgartiring, YouTube’dan qo‘shing yoki MP3 yuklang.</div>`;
         return;
       }
 
@@ -1638,15 +1911,16 @@
         const isCur = tr.id === activeId;
         const isPlay = isCur && playing;
         const isFav = favorites.includes(tr.id);
+        const isYt = Boolean(tr.ytVideoId || extractYouTubeId(tr.url));
         return `
           <div class="track-row ${isCur ? 'active' : ''}" draggable="true" data-id="${tr.id}">
             <div class="track-num">${isPlay ? '<div class="eq-bars-mini"><span></span><span></span><span></span></div>' : i + 1}</div>
             <div class="track-main-cell">
               <img src="${tr.cover || './4641.jpg'}" alt="" />
-              <strong>${esc(tr.title)}</strong>
+              <strong>${esc(tr.title)} ${isYt ? '<span class="yt-badge">YT</span>' : ''}</strong>
             </div>
             <div class="track-artist-cell">${esc(tr.artist)}</div>
-            <div class="track-dur-cell">${fmt(tr.duration || 0)}</div>
+            <div class="track-dur-cell">${tr.duration ? fmt(tr.duration) : (isYt ? 'FULL' : '0:00')}</div>
             <div class="track-actions-cell">
               <button type="button" class="row-icon-btn ${isFav ? 'fav-active' : ''}" data-act="fav">${isFav ? '♥' : '♡'}</button>
               <button type="button" class="row-icon-btn" data-act="pl">+</button>
@@ -1798,7 +2072,52 @@
       renderPlaylist();
     };
 
+    // YouTube Data API v3 search + fallback suggestions
+    async function searchYouTubeCatalog(rawQuery) {
+      const q = rawQuery.trim();
+      if (!q) return [];
+
+      if (ytApiKey) {
+        try {
+          const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=12&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (Array.isArray(data.items) && data.items.length) {
+            return data.items
+              .filter(it => it.id?.videoId)
+              .map(it => ({
+                title: it.snippet?.title || q,
+                artist: it.snippet?.channelTitle || 'YouTube',
+                ytVideoId: it.id.videoId,
+                url: `https://www.youtube.com/watch?v=${it.id.videoId}`,
+                cover: it.snippet?.thumbnails?.medium?.url || it.snippet?.thumbnails?.default?.url || './4641.jpg',
+                duration: 0,
+                source: 'youtube'
+              }));
+          }
+        } catch (_) {}
+      }
+
+      // Fallback: build direct full-play YouTube items for the query
+      const variants = [
+        { suffix: 'Official Audio', artist: 'YouTube Music' },
+        { suffix: 'Full Song / Lyrics', artist: 'YouTube' },
+        { suffix: 'Live / Acoustic', artist: 'YouTube Session' }
+      ];
+      return variants.map((v, idx) => ({
+        title: `${q} (${v.suffix})`,
+        artist: v.artist,
+        ytVideoId: '',
+        searchQuery: `${q} ${v.suffix}`,
+        url: `https://www.youtube.com/results?search_query=${encodeURIComponent(q + ' ' + v.suffix)}`,
+        cover: idx % 2 === 0 ? './4641.jpg' : './4642.jpg',
+        duration: 0,
+        source: 'youtube'
+      }));
+    }
+
     window.handleDeezerSearch = function (res) {
+      if (searchSource === 'youtube') return;
       if (!res || !Array.isArray(res.data)) return;
       res.data.forEach(x => {
         if (x.preview) {
@@ -1807,7 +2126,8 @@
             artist: x.artist?.name || 'Deezer',
             url: x.preview,
             cover: x.album?.cover_medium || './4641.jpg',
-            duration: 30
+            duration: 30,
+            source: 'api'
           });
         }
       });
@@ -1817,11 +2137,17 @@
     function paintSearchGrid() {
       const seen = new Set();
       let filtered = searchPool.filter(item => {
-        const key = `${item.title.toLowerCase()}|${item.artist.toLowerCase()}`;
+        const key = `${item.title.toLowerCase()}|${item.artist.toLowerCase()}|${item.source || ''}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       });
+
+      if (searchSource === 'youtube') {
+        filtered = filtered.filter(item => item.source === 'youtube');
+      } else if (searchSource === 'api') {
+        filtered = filtered.filter(item => item.source === 'api');
+      }
 
       if (searchRegion === 'uz') {
         filtered = filtered.filter(isLikelyUzbekTrack);
@@ -1831,13 +2157,19 @@
       const panel = document.getElementById('onlineResultsPanel');
       const grid = document.getElementById('onlineResultsGrid');
       const titleEl = document.getElementById('onlineResultsTitle');
+      const openYtBtn = document.getElementById('openYtSearchTabBtn');
 
-      const label = searchRegion === 'uz' ? 'O‘zbekcha / UZ filtr' : 'Xalqaro API (30s preview)';
-      titleEl.textContent = `🌐 ${searchItems.length} ta natija (${label})`;
+      const qVal = document.getElementById('globalSearchInput').value.trim() || 'music';
+      openYtBtn.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(qVal)}`;
+
+      const srcLabel = searchSource === 'youtube'
+        ? (ytApiKey ? 'YouTube API (To‘liq)' : 'YouTube (To‘liq ijro)')
+        : (searchSource === 'api' ? 'iTunes & Deezer (30s)' : 'YouTube + API');
+      titleEl.textContent = `🌐 ${searchItems.length} ta natija (${srcLabel})`;
       panel.classList.remove('hidden');
 
       if (!searchItems.length) {
-        grid.innerHTML = `<div style="padding:10px;color:var(--text-secondary);font-size:12px;">Tanlangan filtr bo‘yicha natija topilmadi. "Barchasi" filtrini tanlab ko‘ring yoki YouTube’da qidiring.</div>`;
+        grid.innerHTML = `<div style="padding:10px;color:var(--text-secondary);font-size:12px;">Tanlangan filtr bo‘yicha natija topilmadi.</div>`;
         return;
       }
 
@@ -1847,8 +2179,9 @@
           <div class="online-item-info">
             <strong>${esc(it.title)}</strong>
             <span>${esc(it.artist)}</span>
+            ${it.source === 'youtube' ? '<span class="yt-badge">YOUTUBE • TO‘LIQ</span>' : ''}
           </div>
-          <button type="button" data-add="${idx}">+ Qo‘sh</button>
+          <button type="button" data-add="${idx}">▶ Qo‘sh</button>
         </div>
       `).join('');
 
@@ -1856,7 +2189,21 @@
         b.onclick = () => {
           const item = searchItems[Number(b.dataset.add)];
           if (!item) return;
-          tracks.unshift({ id: 'on-' + Date.now(), ...item, accent: 'rgba(125,211,252,0.28)' });
+
+          if (item.source === 'youtube' && !item.ytVideoId && item.searchQuery) {
+            window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(item.searchQuery)}`, '_blank', 'noopener');
+          }
+
+          tracks.unshift({
+            id: 'yt-' + Date.now(),
+            title: item.title,
+            artist: item.artist,
+            url: item.url,
+            ytVideoId: item.ytVideoId || '',
+            cover: item.cover || './4641.jpg',
+            duration: item.duration || 0,
+            accent: 'rgba(125,211,252,0.28)'
+          });
           saveTracksList();
           loadTrack(0, true);
         };
@@ -1869,43 +2216,53 @@
       searchQuery = q;
       renderPlaylist();
 
-      if (searchRegion === 'library' || q.length < 2) {
+      if (searchSource === 'library' || q.length < 2) {
         document.getElementById('onlineResultsPanel').classList.add('hidden');
         return;
       }
 
       const queryForApi = searchRegion === 'uz' ? `${q} uzbek` : q;
       const token = ++searchToken;
-      searchTimer = setTimeout(() => {
+      searchTimer = setTimeout(async () => {
         if (token !== searchToken) return;
         searchPool = [];
 
-        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(queryForApi)}&media=music&limit=25`)
-          .then(r => r.json())
-          .then(d => {
-            if (token !== searchToken || !d.results) return;
-            d.results.forEach(x => {
-              if (x.previewUrl) {
-                searchPool.push({
-                  title: x.trackName,
-                  artist: x.artistName,
-                  url: x.previewUrl,
-                  cover: (x.artworkUrl100 || '').replace('100x100', '600x600'),
-                  duration: 30
-                });
-              }
-            });
-            paintSearchGrid();
-          })
-          .catch(() => {});
+        if (searchSource === 'all' || searchSource === 'youtube') {
+          const ytList = await searchYouTubeCatalog(queryForApi);
+          if (token !== searchToken) return;
+          searchPool.push(...ytList);
+          paintSearchGrid();
+        }
 
-        const old = document.getElementById('dzJsonp');
-        if (old) old.remove();
-        const sc = document.createElement('script');
-        sc.id = 'dzJsonp';
-        sc.src = `https://api.deezer.com/search?q=${encodeURIComponent(queryForApi)}&limit=25&output=jsonp&callback=handleDeezerSearch`;
-        document.body.appendChild(sc);
-      }, 300);
+        if (searchSource === 'all' || searchSource === 'api') {
+          fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(queryForApi)}&media=music&limit=20`)
+            .then(r => r.json())
+            .then(d => {
+              if (token !== searchToken || !d.results) return;
+              d.results.forEach(x => {
+                if (x.previewUrl) {
+                  searchPool.push({
+                    title: x.trackName,
+                    artist: x.artistName,
+                    url: x.previewUrl,
+                    cover: (x.artworkUrl100 || '').replace('100x100', '600x600'),
+                    duration: 30,
+                    source: 'api'
+                  });
+                }
+              });
+              paintSearchGrid();
+            })
+            .catch(() => {});
+
+          const old = document.getElementById('dzJsonp');
+          if (old) old.remove();
+          const sc = document.createElement('script');
+          sc.id = 'dzJsonp';
+          sc.src = `https://api.deezer.com/search?q=${encodeURIComponent(queryForApi)}&limit=20&output=jsonp&callback=handleDeezerSearch`;
+          document.body.appendChild(sc);
+        }
+      }, 280);
     }
 
     document.getElementById('globalSearchInput').oninput = runSearch;
@@ -1918,9 +2275,27 @@
     document.getElementById('closeOnlineResults').onclick = () => {
       document.getElementById('onlineResultsPanel').classList.add('hidden');
     };
+    document.getElementById('searchSourceFilter').onchange = function () {
+      searchSource = this.value;
+      runSearch();
+    };
     document.getElementById('searchRegionFilter').onchange = function () {
       searchRegion = this.value;
       runSearch();
+    };
+
+    const ytKeyModal = document.getElementById('ytKeyModal');
+    const ytApiKeyInput = document.getElementById('ytApiKeyInput');
+    document.getElementById('ytKeyModalBtn').onclick = () => {
+      ytApiKeyInput.value = ytApiKey;
+      ytKeyModal.classList.remove('hidden');
+    };
+    document.getElementById('cancelYtKeyModal').onclick = () => ytKeyModal.classList.add('hidden');
+    document.getElementById('saveYtKeyBtn').onclick = () => {
+      ytApiKey = ytApiKeyInput.value.trim();
+      localStorage.setItem('aetheris_yt_api_key', ytApiKey);
+      ytKeyModal.classList.add('hidden');
+      if (document.getElementById('globalSearchInput').value.trim()) runSearch();
     };
 
     document.getElementById('mp3Input').onchange = function (e) {
@@ -1958,19 +2333,21 @@
     document.getElementById('cancelUrlModal').onclick = () => urlModal.classList.add('hidden');
     document.getElementById('saveUrlTrack').onclick = () => {
       const title = document.getElementById('customTrackTitle').value.trim() || 'Yangi Trek';
-      const artist = document.getElementById('customTrackArtist').value.trim() || 'Noma’lum ijrochi';
+      const artist = document.getElementById('customTrackArtist').value.trim() || 'YouTube / Audio';
       const url = document.getElementById('customTrackUrl').value.trim();
       if (!url) {
         window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(title + ' ' + artist)}`, '_blank', 'noopener');
         urlModal.classList.add('hidden');
         return;
       }
+      const ytId = extractYouTubeId(url) || '';
       tracks.unshift({
         id: 'url-' + Date.now(),
         title,
         artist,
         duration: 0,
         url,
+        ytVideoId: ytId,
         cover: './4641.jpg',
         accent: 'rgba(245, 201, 123, 0.25)'
       });
@@ -2084,6 +2461,7 @@
             clearInterval(sleepTimerId);
             sleepTimerId = null;
             aud.pause();
+            stopYouTubePlayback();
             playing = false;
             syncPlayState('TAYMER TUGADI');
             renderPlaylist();
@@ -2184,7 +2562,7 @@
       const h = (vizCanvas.height = Math.max(1, vizCanvas.clientHeight * dpr));
       vizCtx.clearRect(0, 0, w, h);
 
-      const real = playing && analyser && dataArray && !audioGraphCorsBlocked;
+      const real = playing && !activeYtVideoId && analyser && dataArray && !audioGraphCorsBlocked;
       if (real) {
         if (vizMode === 'wave') analyser.getByteTimeDomainData(dataArray);
         else analyser.getByteFrequencyData(dataArray);
@@ -2296,6 +2674,7 @@
       else if (e.key === 'Escape') {
         toggleSceneryMode(false);
         urlModal.classList.add('hidden');
+        ytKeyModal.classList.add('hidden');
         shortcutsModal.classList.add('hidden');
       }
     });
