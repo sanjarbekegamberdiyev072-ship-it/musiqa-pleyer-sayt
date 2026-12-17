@@ -2218,16 +2218,16 @@
       }
 
       const queryForApi = searchRegion === 'uz' ? `${q} uzbek` : q;
-      const token = ++searchToken;
-      searchTimer = setTimeout(async () => {
-        if (token !== searchToken) return;
-        searchPool = [];
+      searchPool = [];
 
         if (searchSource === 'all' || searchSource === 'youtube') {
           const ytList = await searchYouTubeCatalog(queryForApi);
           if (token !== searchToken) return;
           searchPool.push(...ytList);
-          paintSearchGrid();
+            const token = ++searchToken;
+      searchTimer = setTimeout(async () => {
+        if (token !== searchToken) return;
+      paintSearchGrid();
         }
 
         if (searchSource === 'all' || searchSource === 'api') {
