@@ -5,15 +5,20 @@
 
 #include <chrono>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
 
 namespace {
 
 constexpr int PORT = 3000;
 const std::string DB_FILE = "data.json";
+const std::string MEDIA_DIR = "media";
 
 const std::string DEFAULT_STATE_JSON = R"JSON({
   "app": "Aetheris Audio — Winter Edition",
@@ -75,6 +80,66 @@ std::string trim(const std::string& s) {
   if (start == std::string::npos) return "";
   const size_t end = s.find_last_not_of(" \t\r\n");
   return s.substr(start, end - start + 1);
+}
+
+std::string urlDecode(const std::string& src) {
+  std::string out;
+  out.reserve(src.size());
+  for (size_t i = 0; i < src.size(); ++i) {
+    if (src[i] == '+') {
+      out.push_back(' ');
+    } else if (src[i] == '%' && i + 2 < src.size()) {
+      std::string hex = src.substr(i + 1, 2);
+      try {
+        out.push_back(static_cast<char>(std::stoi(hex, nullptr, 16)));
+        i += 2;
+      } catch (...) {
+        out.push_back(src[i]);
+      }
+    } else {
+      out.push_back(src[i]);
+    }
+  }
+  return out;
+}
+
+std::string getQueryParam(const std::string& queryString, const std::string& key) {
+  const std::string prefix = key + "=";
+  size_t pos = 0;
+  while (pos < queryString.size()) {
+    size_t amp = queryString.find('&', pos);
+    std::string pair = (amp == std::string::npos)
+                           ? queryString.substr(pos)
+                           : queryString.substr(pos, amp - pos);
+    if (pair.rfind(prefix, 0) == 0) {
+      return urlDecode(pair.substr(prefix.size()));
+    }
+    if (amp == std::string::npos) break;
+    pos = amp + 1;
+  }
+  return "";
+}
+
+bool isSafeFilename(const std::string& name) {
+  if (name.empty()) return false;
+  if (name.find("..") != std::string::npos) return false;
+  if (name.find('/') != std::string::npos) return false;
+  if (name.find('\\') != std::string::npos) return false;
+  return true;
+}
+
+std::string getAudioMimeType(const std::string& extLower) {
+  if (extLower == ".mp3") return "audio/mpeg";
+  if (extLower == ".wav") return "audio/wav";
+  if (extLower == ".ogg") return "audio/ogg";
+  if (extLower == ".m4a") return "audio/mp4";
+  if (extLower == ".flac") return "audio/flac";
+  return "application/octet-stream";
+}
+
+bool isAudioExtension(const std::string& extLower) {
+  return extLower == ".mp3" || extLower == ".wav" || extLower == ".ogg" ||
+         extLower == ".m4a" || extLower == ".flac";
 }
 
 std::string extractJsonStringField(const std::string& json, const std::string& key) {
@@ -167,6 +232,68 @@ std::string buildHttpResponse(int statusCode, const std::string& statusText, con
   return res.str();
 }
 
+std::string buildBinaryResponse(const std::string& filePath, const std::string& filename, bool asAttachment) {
+  std::ifstream file(filePath, std::ios::in | std::ios::binary);
+  if (!file.is_open()) {
+    return buildHttpResponse(404, "Not Found", "{\"ok\":false,\"error\":\"Fayl topilmadi\"}");
+  }
+  std::ostringstream ss;
+  ss << file.rdbuf();
+  const std::string data = ss.str();
+
+  const std::string extLower = toLower(fs::path(filename).extension().string());
+  const std::string mime = getAudioMimeType(extLower);
+
+  std::ostringstream res;
+  res << "HTTP/1.1 200 OK\r\n"
+      << "Content-Type: " << mime << "\r\n"
+      << "Access-Control-Allow-Origin: *\r\n"
+      << "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n"
+      << "Access-Control-Allow-Headers: Content-Type\r\n";
+  if (asAttachment) {
+    res << "Content-Disposition: attachment; filename=\"" << filename << "\"\r\n";
+  }
+  res << "Content-Length: " << data.size() << "\r\n"
+      << "Connection: close\r\n\r\n"
+      << data;
+  return res.str();
+}
+
+std::string searchMediaFilesJson(const std::string& query) {
+  if (!fs::exists(MEDIA_DIR)) {
+    fs::create_directories(MEDIA_DIR);
+  }
+
+  const std::string qLower = toLower(trim(query));
+  std::ostringstream items;
+  int count = 0;
+
+  for (const auto& entry : fs::directory_iterator(MEDIA_DIR)) {
+    if (!entry.is_regular_file()) continue;
+    const std::string extLower = toLower(entry.path().extension().string());
+    if (!isAudioExtension(extLower)) continue;
+
+    const std::string filename = entry.path().filename().string();
+    const std::string stem = entry.path().stem().string();
+
+    if (qLower.empty() || toLower(filename).find(qLower) != std::string::npos) {
+      if (count > 0) items << ",";
+      items << "{"
+            << "\"file\":\"" << escapeJson(filename) << "\","
+            << "\"title\":\"" << escapeJson(stem) << "\","
+            << "\"size\":" << entry.file_size() << ","
+            << "\"streamUrl\":\"/api/stream?file=" << escapeJson(filename) << "\","
+            << "\"downloadUrl\":\"/api/download?file=" << escapeJson(filename) << "\""
+            << "}";
+      ++count;
+    }
+  }
+
+  std::ostringstream out;
+  out << "{\"ok\":true,\"count\":" << count << ",\"tracks\":[" << items.str() << "]}";
+  return out.str();
+}
+
 void handleClient(int clientFd) {
   std::string rawRequest;
   char buffer[4096];
@@ -211,6 +338,7 @@ void handleClient(int clientFd) {
 
   const size_t qPos = target.find('?');
   const std::string path = (qPos == std::string::npos) ? target : target.substr(0, qPos);
+  const std::string queryString = (qPos == std::string::npos) ? "" : target.substr(qPos + 1);
 
   std::string body;
   if (headerEnd != std::string::npos) {
@@ -246,6 +374,18 @@ void handleClient(int clientFd) {
       writeFileContent(DB_FILE, nextState);
       response = buildHttpResponse(200, "OK", "{\"ok\":true,\"state\":" + nextState + "}");
     }
+  } else if (method == "GET" && path == "/api/search") {
+    const std::string q = getQueryParam(queryString, "q");
+    response = buildHttpResponse(200, "OK", searchMediaFilesJson(q));
+  } else if (method == "GET" && (path == "/api/download" || path == "/api/stream")) {
+    const std::string filename = getQueryParam(queryString, "file");
+    if (!isSafeFilename(filename)) {
+      response = buildHttpResponse(400, "Bad Request", "{\"ok\":false,\"error\":\"Noto'g'ri fayl nomi\"}");
+    } else {
+      const std::string fullPath = (fs::path(MEDIA_DIR) / filename).string();
+      const bool asAttachment = (path == "/api/download");
+      response = buildBinaryResponse(fullPath, filename, asAttachment);
+    }
   } else {
     response = buildHttpResponse(404, "Not Found", "{\"ok\":false,\"error\":\"Endpoint topilmadi\"}");
   }
@@ -257,6 +397,10 @@ void handleClient(int clientFd) {
 }  // namespace
 
 int main() {
+  if (!fs::exists(MEDIA_DIR)) {
+    fs::create_directories(MEDIA_DIR);
+  }
+
   const int serverFd = socket(AF_INET, SOCK_STREAM, 0);
   if (serverFd < 0) {
     std::cerr << "Socket yaratishda xatolik\n";
