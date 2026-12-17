@@ -2218,16 +2218,16 @@
       }
 
       const queryForApi = searchRegion === 'uz' ? `${q} uzbek` : q;
-      searchPool = [];
+      const token = ++searchToken;
+      searchTimer = setTimeout(async () => {
+        if (token !== searchToken) return;
+        searchPool = [];
 
         if (searchSource === 'all' || searchSource === 'youtube') {
           const ytList = await searchYouTubeCatalog(queryForApi);
           if (token !== searchToken) return;
           searchPool.push(...ytList);
-            const token = ++searchToken;
-      searchTimer = setTimeout(async () => {
-        if (token !== searchToken) return;
-      paintSearchGrid();
+          paintSearchGrid();
         }
 
         if (searchSource === 'all' || searchSource === 'api') {
@@ -2482,150 +2482,259 @@
       btn.onclick = () => {
         document.querySelectorAll('.viz-mode-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        vizMode = btn.dataset.mode;
+        vizMode = btn.dataset.mode || 'bars';
       };
     });
 
     const vizCanvas = document.getElementById('visualizerCanvas');
     const vizCtx = vizCanvas.getContext('2d');
+    const snowCanvas = document.getElementById('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
 
-    function drawVisualizer() {
-      requestAnimationFrame(drawVisualizer);
-      const dpr = window.devicePixelRatio || 1;
-      const w = vizCanvas.clientWidth || 320;
-      const h = vizCanvas.clientHeight || 96;
-      if (vizCanvas.width !== w * dpr || vizCanvas.height !== h * dpr) {
-        vizCanvas.width = w * dpr;
-        vizCanvas.height = h * dpr;
-      }
-      vizCtx.save();
-      vizCtx.scale(dpr, dpr);
-      vizCtx.clearRect(0, 0, w, h);
+    let snowflakes = [];
+    let vizPhase = 0;
+    let smoothBins = new Float32Array(64);
 
-      const canUseRealAudio = playing && !activeYtVideoId && analyser && dataArray && audioGraphReady && !audioGraphCorsBlocked;
-      if (canUseRealAudio) analyser.getByteFrequencyData(dataArray);
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = vizCanvas.getBoundingClientRect();
+      const w = Math.max(240, rect.width || vizCanvas.clientWidth || 320);
+      const h = Math.max(72, rect.height || vizCanvas.clientHeight || 96);
 
-      const t = performance.now() * 0.0022;
-      const count = 44;
-      let sumEnergy = 0;
-      const vals = new Array(count);
+      vizCanvas.width = Math.floor(w * dpr);
+      vizCanvas.height = Math.floor(h * dpr);
+      vizCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      for (let i = 0; i < count; i++) {
-        let v = 0.07;
-        if (canUseRealAudio) {
-          const bin = Math.min(dataArray.length - 1, Math.floor((i / count) * dataArray.length * 0.75));
-          v = Math.max(0.06, dataArray[bin] / 255);
-        } else if (playing) {
-          v = 0.24 + 0.22 * Math.abs(Math.sin(t * 1.4 + i * 0.32)) + 0.14 * Math.abs(Math.cos(t * 0.85 - i * 0.19));
+      snowCanvas.width = Math.floor(window.innerWidth * dpr);
+      snowCanvas.height = Math.floor(window.innerHeight * dpr);
+      snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function initSnow() {
+      snowflakes = Array.from({ length: 120 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 2.5 + 0.8,
+        speedY: Math.random() * 1.1 + 0.4,
+        speedX: (Math.random() - 0.5) * 0.6,
+        alpha: Math.random() * 0.65 + 0.25
+      }));
+    }
+
+    function drawSnow() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      snowCtx.clearRect(0, 0, w, h);
+
+      if (snowMode === 'off') return;
+
+      const isStorm = snowMode === 'storm';
+      for (const f of snowflakes) {
+        const vx = isStorm ? f.speedX * 3.8 - 1.6 : f.speedX;
+        const vy = isStorm ? f.speedY * 2.9 + 1.2 : f.speedY;
+
+        f.x += vx;
+        f.y += vy;
+
+        if (f.y > h + 8) {
+          f.y = -8;
+          f.x = Math.random() * w;
         }
-        vals[i] = v;
-        sumEnergy += v;
+        if (f.x < -10) f.x = w + 10;
+        if (f.x > w + 10) f.x = -10;
+
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, isStorm ? f.r * 0.9 : f.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(224, 242, 254, ${isStorm ? Math.min(0.9, f.alpha + 0.15) : f.alpha})`;
+        snowCtx.fill();
+      }
+    }
+
+    function getReactiveFrame(count = 64) {
+      const out = new Uint8Array(count);
+      const canReadRealAudio =
+        playing &&
+        !activeYtVideoId &&
+        audioGraphReady &&
+        !audioGraphCorsBlocked &&
+        analyser &&
+        dataArray &&
+        aud.readyState >= 2;
+
+      if (canReadRealAudio) {
+        analyser.getByteFrequencyData(dataArray);
+        const usableBins = Math.max(1, Math.floor(dataArray.length * 0.75));
+        for (let i = 0; i < count; i++) {
+          const idx = Math.min(usableBins - 1, Math.floor((i / count) * usableBins));
+          const boost = i < count * 0.35 ? 1.22 : 1.05;
+          const raw = Math.min(255, dataArray[idx] * boost);
+          smoothBins[i] = smoothBins[i] * 0.45 + raw * 0.55;
+          out[i] = Math.round(smoothBins[i]);
+        }
+        return out;
       }
 
       if (playing) {
-        const avgEnergy = sumEnergy / count;
-        const pulseScale = 1 + Math.min(0.08, Math.max(0, (avgEnergy - 0.18) * 0.22));
-        document.documentElement.style.setProperty('--ambient-scale', pulseScale.toFixed(3));
+        vizPhase += 0.095;
+        const bpmPulse = Math.pow(Math.max(0, Math.sin(vizPhase * 1.45)), 3);
+        const snarePulse = Math.pow(Math.max(0, Math.sin(vizPhase * 2.9 - 0.8)), 2);
+
+        for (let i = 0; i < count; i++) {
+          const norm = i / count;
+          const isBass = norm < 0.25;
+          const isMid = norm >= 0.25 && norm < 0.7;
+
+          const waveA = Math.sin(vizPhase * 2.1 + i * 0.28) * 0.5 + 0.5;
+          const waveB = Math.cos(vizPhase * 3.4 - i * 0.19) * 0.5 + 0.5;
+          const micro = Math.sin(vizPhase * 7.5 + i * 1.15) * 0.12 + 0.12;
+
+          let amp = 0.22 + waveA * 0.35 + waveB * 0.2 + micro;
+          if (isBass) amp += bpmPulse * 0.42;
+          else if (isMid) amp += snarePulse * 0.28;
+          else amp *= 0.75;
+
+          const targetVal = Math.min(255, Math.max(14, amp * 235));
+          smoothBins[i] = smoothBins[i] * 0.52 + targetVal * 0.48;
+          out[i] = Math.round(smoothBins[i]);
+        }
+        return out;
+      }
+
+      vizPhase += 0.015;
+      for (let i = 0; i < count; i++) {
+        const idleVal = 14 + (Math.sin(vizPhase + i * 0.22) * 0.5 + 0.5) * 14;
+        smoothBins[i] = smoothBins[i] * 0.85 + idleVal * 0.15;
+        out[i] = Math.round(smoothBins[i]);
+      }
+      return out;
+    }
+
+    function drawVisualizer() {
+      const rect = vizCanvas.getBoundingClientRect();
+      const w = Math.max(240, rect.width || vizCanvas.clientWidth || 320);
+      const h = Math.max(72, rect.height || vizCanvas.clientHeight || 96);
+      vizCtx.clearRect(0, 0, w, h);
+
+      const bins = getReactiveFrame(64);
+      let sum = 0;
+      for (let i = 0; i < bins.length; i++) sum += bins[i];
+      const avg = sum / bins.length / 255;
+
+      if (playing) {
+        const scale = 1 + avg * 0.08;
+        document.documentElement.style.setProperty('--ambient-scale', scale.toFixed(3));
       }
 
       if (vizMode === 'bars') {
+        const barCount = 44;
         const gap = 3;
-        const bw = Math.max(2, (w - gap * (count - 1)) / count);
-        for (let i = 0; i < count; i++) {
-          const bh = Math.max(4, vals[i] * (h - 10));
-          const x = i * (bw + gap);
-          const y = h - bh;
+        const barW = Math.max(2, (w - gap * (barCount - 1)) / barCount);
+
+        for (let i = 0; i < barCount; i++) {
+          const val = bins[Math.floor((i / barCount) * bins.length)] / 255;
+          const barH = Math.max(4, val * (h - 10));
+          const x = i * (barW + gap);
+          const y = h - barH;
+
           const grad = vizCtx.createLinearGradient(0, y, 0, h);
           grad.addColorStop(0, '#7dd3fc');
+          grad.addColorStop(0.65, '#38bdf8');
           grad.addColorStop(1, '#f5c97b');
+
           vizCtx.fillStyle = grad;
           vizCtx.beginPath();
-          vizCtx.roundRect(x, y, bw, bh, 3);
+          vizCtx.roundRect(x, y, barW, barH, [4, 4, 1, 1]);
           vizCtx.fill();
         }
       } else if (vizMode === 'wave') {
         vizCtx.beginPath();
-        for (let i = 0; i <= count; i++) {
-          const x = (i / count) * w;
-          const amp = (vals[i % count] || 0.08) * (h * 0.36);
-          const y = h / 2 + Math.sin(i * 0.45 + t * 2.2) * amp;
-          if (i === 0) vizCtx.moveTo(x, y); else vizCtx.lineTo(x, y);
+        const midY = h * 0.52;
+        for (let i = 0; i < bins.length; i++) {
+          const x = (i / (bins.length - 1)) * w;
+          const amp = ((bins[i] / 255) - 0.35) * (h * 0.72);
+          const y = midY + amp;
+          if (i === 0) vizCtx.moveTo(x, y);
+          else vizCtx.lineTo(x, y);
         }
         vizCtx.strokeStyle = '#7dd3fc';
-        vizCtx.lineWidth = 2.4;
+        vizCtx.lineWidth = 2.5;
+        vizCtx.stroke();
+
+        vizCtx.beginPath();
+        for (let i = 0; i < bins.length; i++) {
+          const x = (i / (bins.length - 1)) * w;
+          const amp = ((bins[i] / 255) - 0.35) * (h * 0.45);
+          const y = midY - amp;
+          if (i === 0) vizCtx.moveTo(x, y);
+          else vizCtx.lineTo(x, y);
+        }
+        vizCtx.strokeStyle = 'rgba(245, 201, 123, 0.75)';
+        vizCtx.lineWidth = 1.6;
         vizCtx.stroke();
       } else if (vizMode === 'circle') {
-        const cx = w / 2, cy = h / 2, baseR = Math.min(w, h) * 0.24;
-        for (let i = 0; i < count; i++) {
-          const ang = (i / count) * Math.PI * 2;
-          const len = vals[i] * (Math.min(w, h) * 0.22);
+        const cx = w * 0.5;
+        const cy = h * 0.52;
+        const baseR = Math.min(w, h) * 0.24;
+        const spokes = 36;
+
+        for (let i = 0; i < spokes; i++) {
+          const angle = (i / spokes) * Math.PI * 2 - Math.PI / 2;
+          const val = bins[Math.floor((i / spokes) * bins.length)] / 255;
+          const len = 4 + val * Math.min(w, h) * 0.22;
+
+          const x1 = cx + Math.cos(angle) * baseR;
+          const y1 = cy + Math.sin(angle) * baseR;
+          const x2 = cx + Math.cos(angle) * (baseR + len);
+          const y2 = cy + Math.sin(angle) * (baseR + len);
+
           vizCtx.beginPath();
-          vizCtx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
-          vizCtx.lineTo(cx + Math.cos(ang) * (baseR + len), cy + Math.sin(ang) * (baseR + len));
-          vizCtx.strokeStyle = i % 2 === 0 ? '#7dd3fc' : '#f5c97b';
-          vizCtx.lineWidth = 2.2;
+          vizCtx.moveTo(x1, y1);
+          vizCtx.lineTo(x2, y2);
+          vizCtx.strokeStyle = i % 3 === 0 ? '#f5c97b' : '#7dd3fc';
+          vizCtx.lineWidth = 2.4;
+          vizCtx.lineCap = 'round';
           vizCtx.stroke();
         }
-      } else {
+      } else if (vizMode === 'spectrum') {
         const grad = vizCtx.createLinearGradient(0, 0, w, 0);
         grad.addColorStop(0, '#38bdf8');
         grad.addColorStop(0.5, '#a78bfa');
         grad.addColorStop(1, '#f5c97b');
+
         vizCtx.beginPath();
         vizCtx.moveTo(0, h);
-        for (let i = 0; i < count; i++) {
-          const x = (i / (count - 1)) * w;
-          const y = h - vals[i] * (h - 12);
+        for (let i = 0; i < bins.length; i++) {
+          const x = (i / (bins.length - 1)) * w;
+          const y = h - 4 - (bins[i] / 255) * (h - 10);
           vizCtx.lineTo(x, y);
         }
         vizCtx.lineTo(w, h);
         vizCtx.closePath();
         vizCtx.fillStyle = grad;
-        vizCtx.globalAlpha = 0.42;
+        vizCtx.globalAlpha = 0.55;
         vizCtx.fill();
         vizCtx.globalAlpha = 1;
+
+        vizCtx.beginPath();
+        for (let i = 0; i < bins.length; i++) {
+          const x = (i / (bins.length - 1)) * w;
+          const y = h - 4 - (bins[i] / 255) * (h - 10);
+          if (i === 0) vizCtx.moveTo(x, y);
+          else vizCtx.lineTo(x, y);
+        }
         vizCtx.strokeStyle = '#e0f2fe';
-        vizCtx.lineWidth = 1.8;
+        vizCtx.lineWidth = 2;
         vizCtx.stroke();
       }
-      vizCtx.restore();
     }
 
-    const snowCanvas = document.getElementById('snowCanvas');
-    const snowCtx = snowCanvas.getContext('2d');
-    let flakes = [];
-
-    function initSnow() {
-      snowCanvas.width = window.innerWidth;
-      snowCanvas.height = window.innerHeight;
-      flakes = Array.from({ length: 85 }, () => ({
-        x: Math.random() * snowCanvas.width,
-        y: Math.random() * snowCanvas.height,
-        r: Math.random() * 2.6 + 0.9,
-        sp: Math.random() * 0.9 + 0.4,
-        dr: Math.random() * 0.6 - 0.3
-      }));
+    function animationLoop() {
+      drawSnow();
+      drawVisualizer();
+      requestAnimationFrame(animationLoop);
     }
 
-    function drawSnow() {
-      requestAnimationFrame(drawSnow);
-      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-      if (snowMode === 'off') return;
-      const isStorm = snowMode === 'storm';
-      snowCtx.fillStyle = 'rgba(224, 242, 254, 0.78)';
-      for (const f of flakes) {
-        snowCtx.beginPath();
-        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        snowCtx.fill();
-        f.y += f.sp * (isStorm ? 2.4 : 1);
-        f.x += (f.dr + (isStorm ? -1.4 : 0)) * (isStorm ? 1.8 : 1);
-        if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
-        if (f.x > snowCanvas.width) f.x = 0;
-        if (f.x < 0) f.x = snowCanvas.width;
-      }
-    }
-
-    window.addEventListener('resize', initSnow);
+    window.addEventListener('resize', resizeCanvases);
 
     const playerDock = document.getElementById('playerDock');
     let isDraggingDock = false;
@@ -2721,8 +2830,9 @@
     applySnowMode();
     applyVolume();
     renderPlaylistsNav();
+    resizeCanvases();
     initSnow();
-    drawVisualizer();
+    animationLoop();
     initStorageDB();
   </script>
 </body>
