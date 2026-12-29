@@ -239,43 +239,54 @@ Internetga ulanib bo'lmadi|Нет соединения с интернетом|F
   });
 
   const NAMES = [['uz', 'O‘zbekcha'], ['cy', 'Ўзбекча'], ['ru', 'Русский'], ['en', 'English']];
-  const buttons = () => NAMES.map(([k, n]) => `<button type="button" class="pill-btn${k === lang ? ' active' : ''}" data-lang="${k}">${n}</button>`).join('');
+  const TITLE = { uz: 'Til sozlamasi', cy: 'Тил созламаси', ru: 'Язык приложения', en: 'Language' };
   const style = document.createElement('style');
-  style.textContent = '.lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lang-grid .pill-btn{padding:12px;font-size:14px}.lang-card{display:flex;flex-direction:column;gap:8px;font-size:12px}body.tab-library .lang-card{display:none}';
+  style.textContent = `
+    .lang-row{width:100%;color:inherit;font-family:inherit;text-align:left}
+    .lang-row .chev{margin-left:auto;font-size:22px;color:var(--text-muted)}
+    .lang-list{display:flex;flex-direction:column;gap:8px}
+    .lang-list button{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--border-ice);color:var(--text-primary);font:600 15px var(--font,sans-serif);cursor:pointer}
+    .lang-list button.on{border-color:var(--accent-ice);background:rgba(125,211,252,.16)}
+    .lang-list button.on::after{content:'✓';color:var(--accent-ice)}
+    body.tab-library .lang-row{display:none}`;
   document.head.appendChild(style);
-  const card = document.createElement('div');
-  card.className = 'lang-card';
-  card.setAttribute('data-noi18n', '');
-  card.innerHTML = '<b>Til / Тил / Язык / Language</b><div class="lang-grid"></div>';
-  document.querySelector('.sidebar-footer').prepend(card);
-  let first = null;
 
-  function setLang(k) {
-    lang = k;
-    localStorage.setItem('mp_lang', k);
-    document.documentElement.lang = k === 'cy' ? 'uz-Cyrl' : k;
-    card.querySelector('.lang-grid').innerHTML = buttons();
-    walk(document.body);
-    if (first) { first.remove(); first = null; }
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'upload-card lang-row';
+  row.setAttribute('data-noi18n', '');
+  row.innerHTML = '<span class="upload-icon">🌐</span><div><strong></strong><small></small></div><span class="chev">›</span>';
+  document.querySelector('.sidebar-footer').appendChild(row);
+  const modal = document.createElement('div');
+  modal.className = 'modal-backdrop hidden';
+  modal.setAttribute('data-noi18n', '');
+  document.body.appendChild(modal);
+
+  function paint() {
+    row.querySelector('strong').textContent = TITLE[lang];
+    row.querySelector('small').textContent = NAMES.find((x) => x[0] === lang)[1];
+    const head = localStorage.getItem('mp_lang') ? TITLE[lang] : 'Til / Тил / Язык / Language';
+    modal.innerHTML = `<div class="modal-card"><h3>${head}</h3><div class="lang-list">${NAMES.map(([k, n]) => `<button type="button" data-lang="${k}" class="${k === lang ? 'on' : ''}">${n}</button>`).join('')}</div></div>`;
+    document.documentElement.lang = lang === 'cy' ? 'uz-Cyrl' : lang;
   }
-  document.addEventListener('click', (e) => {
+  row.onclick = () => modal.classList.remove('hidden');
+  modal.onclick = (e) => {
     const b = e.target.closest('[data-lang]');
-    if (b) setLang(b.dataset.lang);
-  });
-  if (!localStorage.getItem('mp_lang')) {
-    first = document.createElement('div');
-    first.className = 'modal-backdrop';
-    first.setAttribute('data-noi18n', '');
-    first.innerHTML = `<div class="modal-card"><h3>Til / Тил / Язык / Language</h3><div class="lang-grid">${buttons()}</div></div>`;
-    document.body.appendChild(first);
-  }
+    if (b) {
+      lang = b.dataset.lang;
+      localStorage.setItem('mp_lang', lang);
+      paint();
+      walk(document.body);
+      modal.classList.add('hidden');
+    } else if (e.target === modal && localStorage.getItem('mp_lang')) modal.classList.add('hidden');
+  };
+  paint();
+  if (!localStorage.getItem('mp_lang')) modal.classList.remove('hidden');
 
   new MutationObserver((list) => list.forEach((m) => {
     if (m.type === 'childList') m.addedNodes.forEach(walk);
     else if (m.type === 'characterData') textNode(m.target);
     else attrs(m.target);
   })).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
-  card.querySelector('.lang-grid').innerHTML = buttons();
-  document.documentElement.lang = lang === 'cy' ? 'uz-Cyrl' : lang;
   walk(document.body);
 })();
