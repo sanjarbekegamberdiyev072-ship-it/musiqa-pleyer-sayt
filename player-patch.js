@@ -1,6 +1,13 @@
 /* Music Playlist UZB: to'liq ekranli pleyer (Yandex Music kabi) + qulf ekrani boshqaruvi */
 (function () {
   const g = (id) => document.getElementById(id);
+  function toast(msg) {
+    const d = document.createElement('div');
+    d.textContent = msg;
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:130px;z-index:99;background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:12px;font:13px sans-serif';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 7000);
+  }
   const st = document.createElement('style');
   st.textContent = `
   #fp{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;color:#fff;background:#0a0828;overflow-y:auto;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -90,9 +97,21 @@
   function closeFp() { if (isOpen) { if (history.state && history.state.fp) history.back(); else hideFp(); } }
   window.addEventListener('popstate', hideFp);
 
+  const dockEl = g('playerDock');
   const info = document.querySelector('.dock-track-info');
+  const safeOpen = () => { try { openFp(); } catch (err) { toast('Katta pleyer xatosi: ' + err.message); } };
+  window.openFullPlayer = safeOpen;
+  // Telefonda dockni sudrab ko'chirish o'chiq (bosish bilan chalkashmasligi uchun)
+  dockEl.addEventListener('mousedown', (e) => { if (matchMedia('(pointer: coarse)').matches) e.stopImmediatePropagation(); }, true);
   info.addEventListener('mousedown', (e) => e.stopPropagation());
-  info.addEventListener('click', openFp);
+  let downAt = null;
+  dockEl.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; });
+  // Kichik pleyerning istalgan bo'sh joyi bosilsa katta oyna ochiladi
+  dockEl.addEventListener('click', (e) => {
+    if (e.target.closest('button, input, a, .progress-bar-wrap')) return;
+    if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) return;
+    safeOpen();
+  });
   g('fpClose').onclick = closeFp;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) closeFp(); });
 
@@ -112,9 +131,14 @@
   bar.addEventListener('pointermove', (e) => { if (dragPct !== null) { dragPct = pctOf(e); paintBar(dragPct); } });
   bar.addEventListener('pointerup', () => {
     if (dragPct === null) return;
-    const w = g('progressWrap'), r = w.getBoundingClientRect();
-    w.dispatchEvent(new MouseEvent('click', { clientX: r.left + dragPct * r.width, bubbles: true }));
+    const p = dragPct;
     dragPct = null;
+    // To'g'ridan-to'g'ri suramiz (kichik pleyerdagi chiziq telefonda yashirin, undan foydalanib bo'lmaydi)
+    if (activeYtVideoId && ytPlayer && ytPlayer.seekTo) {
+      const d = ytPlayer.getDuration() || 0;
+      if (d > 0) ytPlayer.seekTo(p * d, true);
+    } else if (isFinite(aud.duration) && aud.duration > 0) aud.currentTime = p * aud.duration;
+    g('progressFill').style.width = p * 100 + '%';
   });
 
   // Pastga surib yopish
@@ -186,5 +210,71 @@
     }, 800);
   }
 
-  setInterval(() => sync(false), 300);
+  setInterval(() => {
+    try { sync(false); } catch (e) { if (!window.__fpErr) { window.__fpErr = 1; toast('Pleyer xatosi: ' + e.message); } }
+  }, 300);
+  window.__fpReady = true;
+})();
+
+/* Fon rasmini telefon fayllaridan tanlash */
+(function () {
+  const btn = document.getElementById('bgCycleBtn');
+  const pick = document.createElement('input');
+  pick.type = 'file'; pick.accept = 'image/*'; pick.hidden = true;
+  const reset = document.createElement('button');
+  reset.type = 'button'; reset.className = 'pill-btn hidden'; reset.textContent = '↺ Standart fon';
+  document.body.appendChild(pick);
+  btn.after(reset);
+  function show(url) {
+    document.getElementById('bgImage').style.backgroundImage = `url("${url}")`;
+    btn.textContent = '🖼 Fon: fayldan rasm tanlash';
+    reset.classList.remove('hidden');
+  }
+  btn.textContent = '🖼 Fon: fayldan rasm tanlash';
+  btn.onclick = () => pick.click();
+  reset.onclick = () => { localStorage.removeItem('mp_bg'); location.reload(); };
+  pick.onchange = () => {
+    const file = pick.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL('image/jpeg', 0.82);
+      URL.revokeObjectURL(img.src);
+      show(data);
+      try { localStorage.setItem('mp_bg', data); } catch (_) { alert('Rasm saqlanmadi: xotira to‘lgan.'); }
+    };
+    img.src = URL.createObjectURL(file);
+    pick.value = '';
+  };
+  const saved = localStorage.getItem('mp_bg');
+  if (saved) show(saved);
+})();
+
+/* Telefondagi qo'shiqlarni suriladigan qilish: fayl avval to'liq o'qiladi */
+(function () {
+  const cache = new Map();
+  const original = window.playCurrent;
+  window.playCurrent = async function () {
+    const tr = tracks[cur];
+    if (tr && String(tr.url).startsWith('https://device.local/')) {
+      try {
+        let url = cache.get(tr.id);
+        cache.delete(tr.id);
+        if (!url) url = URL.createObjectURL(await (await fetch(tr.url)).blob());
+        cache.set(tr.id, url);
+        if (cache.size > 4) {
+          const [id, old] = cache.entries().next().value;
+          URL.revokeObjectURL(old);
+          cache.delete(id);
+        }
+        if (!tracks[cur] || tracks[cur].id !== tr.id) return;
+        if (aud.src !== url) aud.src = url;
+      } catch (_) {}
+    }
+    return original.apply(this, arguments);
+  };
 })();
